@@ -122,3 +122,19 @@ class AttendanceRead(AttendanceBase):
 
     id: int
     created_at: datetime
+
+
+class StudentInfo(BaseModel):
+    first_name: str
+    last_name: str
+    index_number: str
+    email: EmailStr
+
+
+class UploadResponse(BaseModel):
+    course_id: int
+    course_name: str
+    course_code: str
+    new_students: int
+    existing_students: int
+    total_students: int
