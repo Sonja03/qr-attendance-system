@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Env fajlovi
+.env
+.env.*
+!.env.example
+
+# Build i cache
+dist/
+build/
+coverage/
+.vite/
+
+# Sistem i editori
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

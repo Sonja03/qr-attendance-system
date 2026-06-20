@@ -1,0 +1,17 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+asyncpg
+psycopg[binary]
+pydantic-settings
+python-dotenv
+python-multipart
+openpyxl
+reportlab
+qrcode[pil]
+PyJWT
+python-jose[cryptography]
+authlib
+httpx
+pytest
+pytest-asyncio
