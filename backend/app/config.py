@@ -11,6 +11,7 @@ class Settings(BaseSettings):
         validation_alias="DATABASE_URL",
     )
     institution_domain: str = Field(default="example.edu", validation_alias="INSTITUTION_DOMAIN")
+    student_email_domain: str = Field(default="student.example.edu", validation_alias="STUDENT_EMAIL_DOMAIN")
     qr_token_ttl_seconds: int = Field(default=300, validation_alias="QR_TOKEN_TTL_SECONDS")
     qr_refresh_interval_seconds: int = Field(default=30, validation_alias="QR_REFRESH_INTERVAL_SECONDS")
     attendance_threshold: float = Field(default=0.8, validation_alias="ATTENDANCE_THRESHOLD")
