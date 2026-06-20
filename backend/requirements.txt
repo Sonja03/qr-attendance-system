@@ -4,6 +4,7 @@ sqlalchemy
 asyncpg
 psycopg[binary]
 pydantic-settings
+email-validator
 python-dotenv
 python-multipart
 openpyxl
