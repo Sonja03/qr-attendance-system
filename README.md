@@ -27,3 +27,18 @@ Kopirati `.env.example` u `.env` i prilagoditi vrijednosti po potrebi.
 ```bash
 docker compose up --build
 ```
+
+## Pokretanje preko Docker Compose
+
+Za lokalno pokretanje svih servisa:
+
+```bash
+docker compose up --build
+```
+
+Adrese servisa:
+
+- Backend: http://localhost:8000
+- Backend docs: http://localhost:8000/docs
+- Frontend: http://localhost:5173
+- Keycloak: http://localhost:8080
