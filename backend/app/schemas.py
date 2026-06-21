@@ -131,10 +131,32 @@ class StudentInfo(BaseModel):
     email: EmailStr
 
 
+class CourseInfo(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    code: str
+    study_program: str
+    study_year: int
+    semester: int
+    class_type: str
+    group_name: str | None = None
+
+
 class UploadResponse(BaseModel):
-    course_id: int
-    course_name: str
-    course_code: str
+    message: str
+    course: CourseInfo
+    students_count: int
     new_students: int
     existing_students: int
-    total_students: int
+
+
+class StudentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    first_name: str
+    last_name: str
+    index_number: str
+    email: EmailStr

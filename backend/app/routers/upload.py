@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.schemas import UploadResponse
+from app.schemas import CourseInfo, UploadResponse
 from app.services import course_service
 from app.services.file_parser import SUPPORTED_EXTENSIONS, get_file_extension, parse_attendance_list
 
@@ -75,10 +75,9 @@ async def upload_attendance_list(
         ) from exc
 
     return UploadResponse(
-        course_id=course.id,
-        course_name=course.name,
-        course_code=course.code,
+        message="Lista uspješno uploadovana",
+        course=CourseInfo.model_validate(course),
+        students_count=new_students + existing_students,
         new_students=new_students,
         existing_students=existing_students,
-        total_students=new_students + existing_students,
     )
