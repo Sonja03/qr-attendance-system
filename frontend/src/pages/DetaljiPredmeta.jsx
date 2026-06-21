@@ -1,54 +1,84 @@
+import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 
-// mock studenti, kasnije se ucitavaju sa backenda po id-u predmeta
-const studenti = [
-  { ime: "Ana", prezime: "Kovačević", indeks: "RI-15/22", email: "ana.kovacevic@stu.edu" },
-  { ime: "Marko", prezime: "Petrović", indeks: "RI-22/22", email: "marko.petrovic@stu.edu" },
-  { ime: "Jovana", prezime: "Simić", indeks: "RI-08/22", email: "jovana.simic@stu.edu" },
-  { ime: "Stefan", prezime: "Đorđević", indeks: "RI-31/22", email: "stefan.djordjevic@stu.edu" },
-  { ime: "Milica", prezime: "Lazić", indeks: "RI-19/22", email: "milica.lazic@stu.edu" }
-];
+import { getCourseDetails, getCourseStudents, formatClassType } from "../api/api";
+import LoadingSpinner from "../components/LoadingSpinner";
 
 function DetaljiPredmeta() {
   const { id } = useParams();
   const navigate = useNavigate();
 
+  const [predmet, setPredmet] = useState(null);
+  const [studenti, setStudenti] = useState([]);
+  const [ucitavanjeStudenata, setUcitavanjeStudenata] = useState(true);
+
+  useEffect(() => {
+    setPredmet(getCourseDetails(id));
+
+    let aktivno = true;
+    setUcitavanjeStudenata(true);
+
+    getCourseStudents(id).then((podaci) => {
+      if (aktivno) {
+        setStudenti(podaci);
+        setUcitavanjeStudenata(false);
+      }
+    });
+
+    return () => {
+      aktivno = false;
+    };
+  }, [id]);
+
+  if (!predmet) {
+    return (
+      <div>
+        <h1 className="page-title mb-1">Predmet nije pronađen</h1>
+        <p className="text-[var(--color-text-secondary)] mb-6">ID predmeta: {id}</p>
+        <button onClick={() => navigate("/predmeti")} className="btn-secondary">
+          Nazad
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div>
-      <h1 className="page-title mb-1">Inženjerstvo softvera</h1>
-      <p className="text-[var(--color-text-secondary)] mb-6">ID predmeta: {id}</p>
+      <h1 className="page-title mb-1">{predmet.name}</h1>
+      <p className="text-[var(--color-text-secondary)] mb-6">Šifra: {predmet.code}</p>
 
       <div className="card p-6 mb-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div>
-          <p className="text-sm text-[var(--color-text-secondary)]">Šifra</p>
-          <p className="font-semibold text-[var(--color-text)]">PISIO202</p>
-        </div>
-        <div>
           <p className="text-sm text-[var(--color-text-secondary)]">Studijski program</p>
-          <p className="font-semibold text-[var(--color-text)]">Računarstvo i informatika</p>
+          <p className="font-semibold text-[var(--color-text)]">{predmet.study_program}</p>
         </div>
         <div>
-          <p className="text-sm text-[var(--color-text-secondary)]">Semestar</p>
-          <p className="font-semibold text-[var(--color-text)]">Ljetni</p>
+          <p className="text-sm text-[var(--color-text-secondary)]">Godina / Semestar</p>
+          <p className="font-semibold text-[var(--color-text)]">
+            {predmet.study_year}. godina, {predmet.semester}. semestar
+          </p>
+        </div>
+        <div>
+          <p className="text-sm text-[var(--color-text-secondary)]">Tip nastave</p>
+          <p className="font-semibold text-[var(--color-text)]">
+            {formatClassType(predmet.class_type)}
+            {predmet.group_name ? ` (Grupa ${predmet.group_name})` : ""}
+          </p>
         </div>
       </div>
 
       <div className="flex flex-wrap gap-3 mb-6">
-        <button
-          onClick={() => navigate(`/predmeti/${id}/upload`)}
-          className="btn-primary"
-        >
-          Upload liste
+        <button onClick={() => navigate("/predmeti")} className="btn-secondary">
+          Nazad
         </button>
-        <button
-          onClick={() => navigate(`/predmeti/${id}/sesija/nova`)}
-          className="btn-primary"
-        >
-          Nova sesija
+        <button onClick={() => navigate(`/predmeti/${id}/upload`)} className="btn-primary">
+          Upload liste
         </button>
       </div>
 
-      {studenti.length === 0 ? (
+      {ucitavanjeStudenata ? (
+        <LoadingSpinner label="Učitavanje studenata..." />
+      ) : studenti.length === 0 ? (
         <div className="empty-state">Nema studenata za prikaz.</div>
       ) : (
         <div className="card overflow-x-auto">
@@ -64,14 +94,14 @@ function DetaljiPredmeta() {
             <tbody>
               {studenti.map((s, i) => (
                 <tr
-                  key={s.indeks}
+                  key={s.index_number}
                   className={`border-t border-slate-100 transition-colors hover:bg-blue-50 ${
                     i % 2 === 1 ? "bg-slate-50/70" : ""
                   }`}
                 >
-                  <td className="px-4 py-3">{s.ime}</td>
-                  <td className="px-4 py-3">{s.prezime}</td>
-                  <td className="px-4 py-3">{s.indeks}</td>
+                  <td className="px-4 py-3">{s.first_name}</td>
+                  <td className="px-4 py-3">{s.last_name}</td>
+                  <td className="px-4 py-3">{s.index_number}</td>
                   <td className="px-4 py-3">{s.email}</td>
                 </tr>
               ))}

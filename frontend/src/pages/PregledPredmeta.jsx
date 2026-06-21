@@ -1,54 +1,42 @@
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useNavigate, Link } from "react-router-dom";
 
-// mock podaci, kasnije dolaze sa backenda
-const predmeti = [
-  {
-    id: 1,
-    naziv: "Programiranje i strukture podataka",
-    sifra: "PSP101",
-    program: "Računarstvo i informatika",
-    godina: 1
-  },
-  {
-    id: 2,
-    naziv: "Inženjerstvo softvera",
-    sifra: "PISIO202",
-    program: "Računarstvo i informatika",
-    godina: 2
-  },
-  {
-    id: 3,
-    naziv: "Baze podataka",
-    sifra: "BP303",
-    program: "Računarstvo i informatika",
-    godina: 2
-  }
-];
+import { getCourses, formatClassType } from "../api/api";
 
 function PregledPredmeta() {
   const navigate = useNavigate();
+  const [predmeti, setPredmeti] = useState([]);
+
+  useEffect(() => {
+    setPredmeti(getCourses());
+  }, []);
 
   return (
     <div>
       <h1 className="page-title mb-6">Moji predmeti</h1>
 
       {predmeti.length === 0 ? (
-        <div className="empty-state">Nema predmeta za prikaz.</div>
+        <div className="empty-state">
+          <p className="mb-3">Uploadujte evidencionu listu da kreirate prvi predmet.</p>
+          <Link to="/predmeti/novi/upload" className="btn-primary">
+            Upload liste
+          </Link>
+        </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {predmeti.map((predmet) => (
             <div key={predmet.id} className="card-hover overflow-hidden flex flex-col">
               <div className="h-1.5 bg-[var(--color-accent)]" />
               <div className="p-5 flex flex-col flex-1">
-                <span className="badge self-start mb-3">{predmet.program}</span>
-                <h2 className="text-lg font-bold text-[var(--color-text)] mb-2">
-                  {predmet.naziv}
-                </h2>
+                <span className="badge self-start mb-3">{predmet.study_program}</span>
+                <h2 className="text-lg font-bold text-[var(--color-text)] mb-2">{predmet.name}</h2>
+                <p className="text-sm text-[var(--color-text-secondary)]">Šifra: {predmet.code}</p>
                 <p className="text-sm text-[var(--color-text-secondary)]">
-                  Šifra: {predmet.sifra}
+                  Godina {predmet.study_year} · Semestar {predmet.semester}
                 </p>
                 <p className="text-sm text-[var(--color-text-secondary)] mb-5">
-                  Godina: {predmet.godina}
+                  {formatClassType(predmet.class_type)}
+                  {predmet.group_name ? ` · Grupa ${predmet.group_name}` : ""}
                 </p>
                 <button
                   onClick={() => navigate(`/predmeti/${predmet.id}`)}

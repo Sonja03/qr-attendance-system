@@ -142,10 +142,12 @@ def _normalize_class_type(value: str | None) -> str:
     normalized = _strip_diacritics(value).lower()
     if "predavanj" in normalized:
         return "LECTURE"
-    if "vjezb" in normalized:
-        return "AUDITORY_EXERCISES"
+    # "lab" mora biti provjereno prije "vjezb" - "laboratorijske vjezbe" sadrzi oba
+    # podstringa, a oznacava LAB_EXERCISES, ne AUDITORY_EXERCISES.
     if "lab" in normalized:
         return "LAB_EXERCISES"
+    if "vjezb" in normalized:
+        return "AUDITORY_EXERCISES"
     return value.strip()
 
 
@@ -202,9 +204,15 @@ def _extract_metadata(rows: list[list[str]]) -> tuple[CourseMetadata, int]:
         header_column_map = _map_metadata_columns(cells)
         if len(header_column_map) >= _MIN_METADATA_HEADER_MATCHES and row_index + 1 < len(rows):
             value_cells = [str(c).strip() if c is not None else "" for c in rows[row_index + 1]]
-            for field_name, col_idx in header_column_map.items():
-                if field_name not in found and col_idx < len(value_cells) and value_cells[col_idx]:
-                    found[field_name] = value_cells[col_idx]
+            # Vrijednosti se uparuju sa labelama po redoslijedu kolona s lijeva na
+            # desno, ne po identicnom indeksu kolone - spojene celije (merge) cesto
+            # imaju drugaciju sirinu u redu sa labelama nego u redu sa vrijednostima,
+            # pa se indeksi kolona mogu razlikovati i pored istog redosljeda podataka.
+            ordered_fields = sorted(header_column_map.items(), key=lambda item: item[1])
+            ordered_values = [v for v in value_cells if v]
+            for (field_name, _col_idx), value in zip(ordered_fields, ordered_values):
+                if field_name not in found:
+                    found[field_name] = value
             continue
 
         label = _normalize_label(cells[0])
@@ -291,7 +299,12 @@ def _extract_students(rows: list[list[str]], data_start_index: int, column_map: 
 
 
 def _read_xlsx_rows(file_bytes: bytes) -> list[list[str]]:
-    workbook = load_workbook(io.BytesIO(file_bytes), data_only=True, read_only=True)
+    # read_only=True koristi openpyxl-ov streaming reader koji se oslanja na
+    # "dimension"/"span" hintove u XML-u fajla. Izvjestaji generisani van Excela
+    # (npr. ETFBL-ov sistem) cesto te hintove ne postavljaju ispravno, pa se u
+    # read_only modu citanje prekine nakon samo jednog reda. Obican (ne-read_only)
+    # mod ucitava cijeli sheet u memoriju i ne zavisi od tih hintova.
+    workbook = load_workbook(io.BytesIO(file_bytes), data_only=True)
     sheet = workbook.active
     rows = [["" if cell is None else str(cell).strip() for cell in row] for row in sheet.iter_rows(values_only=True)]
     workbook.close()
