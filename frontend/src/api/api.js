@@ -43,7 +43,9 @@ async function request(url, options) {
     } catch {
       // odgovor nije JSON, koristi default poruku
     }
-    throw new Error(detail);
+    const error = new Error(detail);
+    error.status = response.status;
+    throw error;
   }
 
   return response.json();
@@ -77,6 +79,14 @@ export function closeSession(sessionId) {
 
 export function getQrToken(sessionId) {
   return request(`${API_BASE_URL}/sessions/${sessionId}/qr`);
+}
+
+export function checkIn(token, studentEmail) {
+  return request(`${API_BASE_URL}/attendance/check-in`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token, student_email: studentEmail }),
+  });
 }
 
 export async function uploadAttendanceList(file) {
