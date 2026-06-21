@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from urllib.parse import urlencode
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
@@ -34,7 +34,11 @@ async def get_session(session_id: int, db: AsyncSession = Depends(get_db)) -> Se
 
 
 @router.get("/sessions/{session_id}/qr", response_model=SessionQrTokenRead)
-async def get_session_qr_token(session_id: int, db: AsyncSession = Depends(get_db)) -> SessionQrTokenRead:
+async def get_session_qr_token(
+    session_id: int,
+    x_frontend_origin: str | None = Header(default=None),
+    db: AsyncSession = Depends(get_db),
+) -> SessionQrTokenRead:
     session = await session_service.get_session(db, session_id)
     if session is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sesija ne postoji.")
@@ -52,7 +56,8 @@ async def get_session_qr_token(session_id: int, db: AsyncSession = Depends(get_d
         ttl_seconds=settings.qr_token_ttl_seconds,
         secret=settings.jwt_secret,
     )
-    scan_url = f"{settings.frontend_url.rstrip('/')}/scan?{urlencode({'token': token})}"
+    frontend_origin = (x_frontend_origin or settings.frontend_url).strip().rstrip("/")
+    scan_url = f"{frontend_origin}/scan?{urlencode({'token': token})}"
 
     return SessionQrTokenRead(
         token=token,

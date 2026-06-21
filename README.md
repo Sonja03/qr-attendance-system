@@ -42,3 +42,27 @@ Adrese servisa:
 - Backend docs: http://localhost:8000/docs
 - Frontend: http://localhost:5173
 - Keycloak: http://localhost:8080
+
+## Test QR koda telefonom
+
+Za skeniranje QR koda telefonom, telefon ne smije otvarati `localhost`, nego IP adresu laptopa u istoj Wi-Fi mrezi.
+
+1. Pronaci lokalnu IP adresu laptopa, npr. `192.168.1.25`.
+2. U `.env` podesiti fallback vrijednosti:
+
+```bash
+FRONTEND_URL=http://192.168.1.25:5173
+VITE_API_URL=http://192.168.1.25:8000
+```
+
+3. Pokrenuti servise:
+
+```bash
+docker compose up -d --build
+```
+
+4. Telefon mora biti na istoj Wi-Fi mrezi.
+5. Frontend otvoriti preko IP adrese laptopa, npr. `http://192.168.1.25:5173`, a ne preko `localhost`.
+6. QR endpoint koristi `X-Frontend-Origin` header i automatski vraca `scan_url` sa tom istom adresom.
+7. Ako header nije poslat, koristi se `FRONTEND_URL` iz `.env`.
+8. Skenirani QR treba otvoriti link oblika `http://192.168.1.25:5173/scan?token=...`.

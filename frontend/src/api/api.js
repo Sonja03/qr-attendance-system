@@ -78,7 +78,11 @@ export function closeSession(sessionId) {
 }
 
 export function getQrToken(sessionId) {
-  return request(`${API_BASE_URL}/sessions/${sessionId}/qr`);
+  return request(`${API_BASE_URL}/sessions/${sessionId}/qr`, {
+    headers: {
+      "X-Frontend-Origin": window.location.origin,
+    },
+  });
 }
 
 export function checkIn(token, studentEmail) {
