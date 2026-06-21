@@ -5,14 +5,78 @@ const API_BASE_URL = "http://localhost:8000";
 // Zivi samo dok je stranica otvorena - gubi se na refresh.
 let coursesStore = [];
 
-const CLASS_TYPE_LABELS = {
+export const CLASS_TYPE_LABELS = {
   LECTURE: "Predavanja",
   AUDITORY_EXERCISES: "Vježbe",
   LAB_EXERCISES: "Laboratorijske vježbe",
 };
 
+const SESSION_STATUS_LABELS = {
+  CREATED: "Kreirana",
+  ACTIVE: "Aktivna",
+  CLOSED: "Zatvorena",
+};
+
 export function formatClassType(classType) {
   return CLASS_TYPE_LABELS[classType] || classType;
+}
+
+export function formatSessionStatus(status) {
+  return SESSION_STATUS_LABELS[status] || status;
+}
+
+async function request(url, options) {
+  let response;
+  try {
+    response = await fetch(url, options);
+  } catch {
+    throw new Error(
+      "Neuspješna konekcija sa serverom. Provjerite da li je backend pokrenut na " + API_BASE_URL + "."
+    );
+  }
+
+  if (!response.ok) {
+    let detail = "Greška prilikom komunikacije sa serverom.";
+    try {
+      const errorData = await response.json();
+      detail = errorData.detail || detail;
+    } catch {
+      // odgovor nije JSON, koristi default poruku
+    }
+    throw new Error(detail);
+  }
+
+  return response.json();
+}
+
+// Backend rute za sesije nemaju "/api" prefiks (vidi backend/app/main.py i
+// backend/app/routers/sessions.py) - za razliku od /api/courses.
+export function createSession(courseId, activityType, date, startTime, endTime, groupNumber, createdByEmail) {
+  return request(`${API_BASE_URL}/sessions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      course_id: courseId,
+      activity_type: activityType,
+      date,
+      start_time: startTime,
+      end_time: endTime,
+      group_number: groupNumber,
+      created_by_email: createdByEmail,
+    }),
+  });
+}
+
+export function activateSession(sessionId) {
+  return request(`${API_BASE_URL}/sessions/${sessionId}/activate`, { method: "POST" });
+}
+
+export function closeSession(sessionId) {
+  return request(`${API_BASE_URL}/sessions/${sessionId}/close`, { method: "POST" });
+}
+
+export function getQrToken(sessionId) {
+  return request(`${API_BASE_URL}/sessions/${sessionId}/qr`);
 }
 
 export async function uploadAttendanceList(file) {
