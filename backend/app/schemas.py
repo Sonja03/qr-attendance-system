@@ -103,6 +103,14 @@ class SessionRead(SessionBase):
     created_at: datetime
 
 
+class SessionQrTokenRead(BaseModel):
+    token: str
+    scan_url: str
+    expires_in: int
+    session_id: int
+    course_id: int
+
+
 class AttendanceBase(BaseModel):
     session_id: int
     student_id: int

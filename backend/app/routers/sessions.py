@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+from urllib.parse import urlencode
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import get_settings
 from app.database import get_db
 from app.models import SessionStatus
-from app.schemas import SessionCreate, SessionRead
+from app.schemas import SessionCreate, SessionQrTokenRead, SessionRead
+from app.security.qr_token import generate_attendance_qr_token
 from app.services import session_service
 
 router = APIRouter(tags=["sessions"])
@@ -27,6 +31,36 @@ async def get_session(session_id: int, db: AsyncSession = Depends(get_db)) -> Se
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sesija ne postoji.")
 
     return session
+
+
+@router.get("/sessions/{session_id}/qr", response_model=SessionQrTokenRead)
+async def get_session_qr_token(session_id: int, db: AsyncSession = Depends(get_db)) -> SessionQrTokenRead:
+    session = await session_service.get_session(db, session_id)
+    if session is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sesija ne postoji.")
+
+    if session.status != SessionStatus.ACTIVE:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="QR token se moze generisati samo za aktivnu sesiju.",
+        )
+
+    settings = get_settings()
+    token = generate_attendance_qr_token(
+        session_id=session.id,
+        course_id=session.course_id,
+        ttl_seconds=settings.qr_token_ttl_seconds,
+        secret=settings.jwt_secret,
+    )
+    scan_url = f"{settings.frontend_url.rstrip('/')}/scan?{urlencode({'token': token})}"
+
+    return SessionQrTokenRead(
+        token=token,
+        scan_url=scan_url,
+        expires_in=settings.qr_token_ttl_seconds,
+        session_id=session.id,
+        course_id=session.course_id,
+    )
 
 
 @router.get("/courses/{course_id}/sessions", response_model=list[SessionRead])

@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     keycloak_url: str = Field(default="http://keycloak:8080", validation_alias="KEYCLOAK_URL")
     keycloak_realm: str = Field(default="attendance", validation_alias="KEYCLOAK_REALM")
     keycloak_client_id: str = Field(default="attendance-app", validation_alias="KEYCLOAK_CLIENT_ID")
+    frontend_url: str = Field(default="http://localhost:5173", validation_alias="FRONTEND_URL")
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
