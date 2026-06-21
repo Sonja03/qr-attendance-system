@@ -5,8 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import engine
 from app.models import Base
-from app.routers import courses, upload
-from app.routers import sessions, upload
+from app.routers import attendance, courses, sessions, upload
 
 
 @asynccontextmanager
@@ -27,6 +26,7 @@ app.add_middleware(
 )
 
 app.include_router(sessions.router)
+app.include_router(attendance.router)
 app.include_router(upload.router)
 app.include_router(courses.router)
 

@@ -132,6 +132,20 @@ class AttendanceRead(AttendanceBase):
     created_at: datetime
 
 
+class AttendanceCheckInRequest(BaseModel):
+    token: str
+    student_email: EmailStr
+
+
+class AttendanceCheckInResponse(BaseModel):
+    message: str
+    attendance_id: int
+    session_id: int
+    course_id: int
+    student_email: EmailStr
+    check_in_time: datetime
+
+
 class StudentInfo(BaseModel):
     first_name: str
     last_name: str
