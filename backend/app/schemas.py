@@ -88,7 +88,6 @@ class SessionBase(BaseModel):
     start_time: time
     end_time: time
     group_number: int | None = None
-    status: SessionStatus = SessionStatus.CREATED
     created_by_email: EmailStr
 
 
@@ -100,6 +99,7 @@ class SessionRead(SessionBase):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    status: SessionStatus
     created_at: datetime
 
 

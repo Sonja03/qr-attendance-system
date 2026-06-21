@@ -4,7 +4,7 @@ from fastapi import FastAPI
 
 from app.database import engine
 from app.models import Base
-from app.routers import upload
+from app.routers import sessions, upload
 
 
 @asynccontextmanager
@@ -16,6 +16,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Sistem evidencije prisustva", lifespan=lifespan)
 
+app.include_router(sessions.router)
 app.include_router(upload.router)
 
 
