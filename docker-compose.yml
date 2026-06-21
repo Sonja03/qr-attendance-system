@@ -35,6 +35,7 @@ services:
       KEYCLOAK_URL: ${KEYCLOAK_URL:-http://keycloak:8080}
       KEYCLOAK_REALM: ${KEYCLOAK_REALM:-attendance}
       KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-attendance-app}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
     ports:
       - "8000:8000"
     depends_on:
