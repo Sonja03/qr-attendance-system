@@ -74,6 +74,9 @@ function DetaljiPredmeta() {
         <button onClick={() => navigate(`/predmeti/${id}/upload`)} className="btn-primary">
           Upload liste
         </button>
+        <button onClick={() => navigate(`/predmeti/${id}/sesija/nova`)} className="btn-primary">
+          Kreiraj sesiju
+        </button>
       </div>
 
       {ucitavanjeStudenata ? (

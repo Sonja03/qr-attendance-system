@@ -1,36 +1,109 @@
-import { useParams, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { QRCodeSVG } from "qrcode.react";
 
-// mock lista prijavljenih, kasnije ovo stize uzivo preko backend konekcije
-const prisutni = [
-  { ime: "Ana Kovačević", vrijeme: "10:01" },
-  { ime: "Marko Petrović", vrijeme: "10:02" },
-  { ime: "Jovana Simić", vrijeme: "10:03" },
-  { ime: "Stefan Đorđević", vrijeme: "10:05" },
-  { ime: "Milica Lazić", vrijeme: "10:06" }
-];
+import { getQrToken, closeSession, getCourseDetails, formatClassType, formatSessionStatus } from "../api/api";
+import LoadingSpinner from "../components/LoadingSpinner";
+import ErrorMessage from "../components/ErrorMessage";
+
+const REFRESH_SECONDS = 30;
 
 function AktivnaSesija() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
 
-  const handleZatvori = () => {
-    // TODO: poslati zahtjev backendu za zatvaranje sesije
-    console.log("Zatvaranje sesije", id);
-    navigate("/predmeti");
+  const session = location.state?.session || null;
+  const predmet = session ? getCourseDetails(session.course_id) : null;
+
+  const [qrData, setQrData] = useState(null);
+  const [qrError, setQrError] = useState(null);
+  const [secondsLeft, setSecondsLeft] = useState(REFRESH_SECONDS);
+  const [closing, setClosing] = useState(false);
+  const [closeError, setCloseError] = useState(null);
+
+  useEffect(() => {
+    let aktivno = true;
+
+    const ucitajQr = async () => {
+      try {
+        const podaci = await getQrToken(id);
+        if (!aktivno) return;
+        setQrData(podaci);
+        setQrError(null);
+        setSecondsLeft(REFRESH_SECONDS);
+      } catch (err) {
+        if (!aktivno) return;
+        setQrError(err.message || "Greška prilikom dohvata QR koda.");
+      }
+    };
+
+    ucitajQr();
+    const refreshId = setInterval(ucitajQr, REFRESH_SECONDS * 1000);
+
+    return () => {
+      aktivno = false;
+      clearInterval(refreshId);
+    };
+  }, [id]);
+
+  useEffect(() => {
+    const tickId = setInterval(() => {
+      setSecondsLeft((s) => (s > 0 ? s - 1 : 0));
+    }, 1000);
+
+    return () => clearInterval(tickId);
+  }, []);
+
+  const handleZatvori = async () => {
+    setClosing(true);
+    setCloseError(null);
+
+    try {
+      await closeSession(id);
+      navigate(session ? `/predmeti/${session.course_id}` : "/predmeti");
+    } catch (err) {
+      setCloseError(err.message || "Greška prilikom zatvaranja sesije.");
+      setClosing(false);
+    }
   };
 
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-        <h1 className="page-title">Aktivna sesija</h1>
-        <button onClick={handleZatvori} className="btn-danger">
-          Zatvori sesiju
+        <div>
+          <h1 className="page-title">Aktivna sesija</h1>
+          {predmet && <p className="text-[var(--color-text-secondary)]">{predmet.name}</p>}
+        </div>
+        <button
+          onClick={handleZatvori}
+          disabled={closing}
+          className="btn-danger disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {closing ? "Zatvaranje..." : "Zatvori sesiju"}
         </button>
       </div>
 
+      {closeError && (
+        <div className="mb-4">
+          <ErrorMessage message={closeError} />
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="card aspect-square max-w-sm flex items-center justify-center bg-[var(--color-primary)] border-4 border-[var(--color-accent)] border-dashed animate-pulse-border">
-          <span className="text-white/80 font-medium tracking-wide">QR Kod</span>
+        <div className="card aspect-square max-w-sm flex flex-col items-center justify-center gap-4 p-6">
+          {qrError ? (
+            <ErrorMessage message={qrError} />
+          ) : !qrData ? (
+            <LoadingSpinner label="Generisanje QR koda..." />
+          ) : (
+            <>
+              <div className="bg-white p-4 rounded-lg">
+                <QRCodeSVG value={qrData.scan_url} size={200} />
+              </div>
+              <p className="text-sm text-[var(--color-text-secondary)]">Sljedeće osvježavanje za {secondsLeft}s</p>
+            </>
+          )}
         </div>
 
         <div className="card p-5">
@@ -40,27 +113,38 @@ function AktivnaSesija() {
               <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-green-500" />
             </span>
             <p className="text-sm text-[var(--color-text-secondary)]">
-              Broj prisutnih:{" "}
-              <span className="font-bold text-[var(--color-text)]">{prisutni.length}</span>
+              Status:{" "}
+              <span className="font-bold text-[var(--color-text)]">
+                {session ? formatSessionStatus(session.status) : "Aktivna"}
+              </span>
             </p>
           </div>
 
-          {prisutni.length === 0 ? (
-            <p className="text-sm text-[var(--color-text-secondary)] text-center py-8">
-              Još nema prijavljenih studenata.
-            </p>
+          {session ? (
+            <dl className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <dt className="text-[var(--color-text-secondary)]">Tip aktivnosti</dt>
+                <dd className="font-medium text-[var(--color-text)]">{formatClassType(session.activity_type)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-[var(--color-text-secondary)]">Datum</dt>
+                <dd className="font-medium text-[var(--color-text)]">{session.date}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-[var(--color-text-secondary)]">Termin</dt>
+                <dd className="font-medium text-[var(--color-text)]">
+                  {session.start_time?.slice(0, 5)}–{session.end_time?.slice(0, 5)}
+                </dd>
+              </div>
+              {session.group_number && (
+                <div className="flex justify-between">
+                  <dt className="text-[var(--color-text-secondary)]">Grupa</dt>
+                  <dd className="font-medium text-[var(--color-text)]">{session.group_number}</dd>
+                </div>
+              )}
+            </dl>
           ) : (
-            <ul className="divide-y divide-slate-100 max-h-96 overflow-y-auto">
-              {prisutni.map((student) => (
-                <li key={student.ime} className="py-2.5 flex justify-between items-center text-sm">
-                  <span className="flex items-center gap-2 text-[var(--color-text)]">
-                    <span className="h-2 w-2 rounded-full bg-green-500" />
-                    {student.ime}
-                  </span>
-                  <span className="text-[var(--color-text-secondary)]">{student.vrijeme}</span>
-                </li>
-              ))}
-            </ul>
+            <p className="text-sm text-[var(--color-text-secondary)]">ID sesije: {id}</p>
           )}
         </div>
       </div>
