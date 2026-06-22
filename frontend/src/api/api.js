@@ -93,6 +93,14 @@ export function checkIn(token, studentEmail) {
   });
 }
 
+export function getSessionAttendance(sessionId) {
+  return request(`${API_BASE_URL}/sessions/${sessionId}/attendance`);
+}
+
+export function deleteAttendance(attendanceId) {
+  return request(`${API_BASE_URL}/attendance/${attendanceId}`, { method: "DELETE" });
+}
+
 export async function uploadAttendanceList(file) {
   const formData = new FormData();
   formData.append("file", file);
