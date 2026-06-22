@@ -17,6 +17,11 @@ const SESSION_STATUS_LABELS = {
   CLOSED: "Zatvorena",
 };
 
+// Prag prisustva - dolazi iz konfiguracije (.env), ne hardkoduje se u komponentama.
+// Zadana vrijednost odgovara default-u backend ATTENDANCE_THRESHOLD podesavanja
+// (vidi backend/app/config.py) jer ta vrijednost nije jos izlozena kroz API.
+export const ATTENDANCE_THRESHOLD = Number(import.meta.env.VITE_ATTENDANCE_THRESHOLD) || 0.8;
+
 export function formatClassType(classType) {
   return CLASS_TYPE_LABELS[classType] || classType;
 }
@@ -77,6 +82,11 @@ export function closeSession(sessionId) {
   return request(`${API_BASE_URL}/sessions/${sessionId}/close`, { method: "POST" });
 }
 
+// Backend rute za sesije nemaju "/api" prefiks - vidi komentar uz createSession.
+export function getCourseSessions(courseId) {
+  return request(`${API_BASE_URL}/courses/${courseId}/sessions`);
+}
+
 export function getQrToken(sessionId) {
   return request(`${API_BASE_URL}/sessions/${sessionId}/qr`, {
     headers: {
@@ -133,6 +143,12 @@ export async function uploadAttendanceList(file) {
 
 export function getCourses() {
   return coursesStore;
+}
+
+// Za razliku od getCourses() (in-memory store popunjen iz upload-a u trenutnoj
+// sesiji), ovo zove pravi /api/courses endpoint i vraca sve predmete iz baze.
+export function getAllCourses() {
+  return request(`${API_BASE_URL}/api/courses`);
 }
 
 export function addCourse(course) {
