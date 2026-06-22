@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import get_settings
 from app.database import get_db
 from app.models import SessionStatus
-from app.schemas import AttendanceCheckInRequest, AttendanceCheckInResponse
+from app.schemas import AttendanceCheckInRequest, AttendanceCheckInResponse, AttendanceDeleteResponse
 from app.security.qr_token import QR_TOKEN_TYPE, decode_attendance_qr_token, hash_token
 from app.services import attendance_service
 
@@ -88,3 +88,25 @@ async def check_in_attendance(
         student_email=student.email,
         check_in_time=attendance.check_in_time,
     )
+
+
+@router.delete("/{attendance_id}", response_model=AttendanceDeleteResponse)
+async def delete_attendance(
+    attendance_id: int,
+    db: AsyncSession = Depends(get_db),
+) -> AttendanceDeleteResponse:
+    row = await attendance_service.get_attendance_with_student(db, attendance_id)
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Unos prisustva ne postoji.")
+
+    attendance, student = row
+    response = AttendanceDeleteResponse(
+        message="Unos prisustva je obrisan.",
+        deleted_attendance_id=attendance.id,
+        session_id=attendance.session_id,
+        student_id=student.id,
+        student_email=student.email,
+    )
+
+    await attendance_service.delete_attendance(db, attendance.id)
+    return response

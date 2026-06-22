@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Attendance, CourseStudent, Session, Student
@@ -38,6 +38,25 @@ async def get_existing_attendance(db: AsyncSession, session_id: int, student_id:
     return result.scalar_one_or_none()
 
 
+async def get_session_attendances(db: AsyncSession, session_id: int) -> list[tuple[Attendance, Student]]:
+    result = await db.execute(
+        select(Attendance, Student)
+        .join(Student, Student.id == Attendance.student_id)
+        .where(Attendance.session_id == session_id)
+        .order_by(Attendance.check_in_time.desc())
+    )
+    return list(result.all())
+
+
+async def get_attendance_with_student(db: AsyncSession, attendance_id: int) -> tuple[Attendance, Student] | None:
+    result = await db.execute(
+        select(Attendance, Student)
+        .join(Student, Student.id == Attendance.student_id)
+        .where(Attendance.id == attendance_id)
+    )
+    return result.one_or_none()
+
+
 async def create_attendance(
     db: AsyncSession,
     session_id: int,
@@ -59,3 +78,8 @@ async def create_attendance(
     await db.commit()
     await db.refresh(attendance)
     return attendance
+
+
+async def delete_attendance(db: AsyncSession, attendance_id: int) -> None:
+    await db.execute(delete(Attendance).where(Attendance.id == attendance_id))
+    await db.commit()

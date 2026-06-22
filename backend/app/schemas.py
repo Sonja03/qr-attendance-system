@@ -146,6 +146,38 @@ class AttendanceCheckInResponse(BaseModel):
     check_in_time: datetime
 
 
+class SessionAttendanceItem(BaseModel):
+    attendance_id: int
+    session_id: int
+    student_id: int
+    first_name: str
+    last_name: str
+    index_number: str
+    email: EmailStr
+    check_in_time: datetime
+    ip_address: str | None = None
+    user_agent: str | None = None
+    suspicious: bool
+
+
+class SessionAttendanceDashboard(BaseModel):
+    session_id: int
+    course_id: int
+    course_name: str
+    course_code: str
+    session_status: SessionStatus
+    total_attendance: int
+    attendances: list[SessionAttendanceItem]
+
+
+class AttendanceDeleteResponse(BaseModel):
+    message: str
+    deleted_attendance_id: int
+    session_id: int
+    student_id: int
+    student_email: EmailStr
+
+
 class StudentInfo(BaseModel):
     first_name: str
     last_name: str

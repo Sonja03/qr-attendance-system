@@ -8,9 +8,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import get_settings
 from app.database import get_db
 from app.models import SessionStatus
-from app.schemas import SessionCreate, SessionQrTokenRead, SessionRead
+from app.schemas import SessionAttendanceDashboard, SessionAttendanceItem, SessionCreate, SessionQrTokenRead, SessionRead
 from app.security.qr_token import generate_attendance_qr_token
-from app.services import session_service
+from app.services import attendance_service, session_service
 
 router = APIRouter(tags=["sessions"])
 
@@ -65,6 +65,48 @@ async def get_session_qr_token(
         expires_in=settings.qr_token_ttl_seconds,
         session_id=session.id,
         course_id=session.course_id,
+    )
+
+
+@router.get("/sessions/{session_id}/attendance", response_model=SessionAttendanceDashboard)
+async def get_session_attendance(
+    session_id: int,
+    db: AsyncSession = Depends(get_db),
+) -> SessionAttendanceDashboard:
+    session = await session_service.get_session(db, session_id)
+    if session is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sesija ne postoji.")
+
+    course = await session_service.get_course(db, session.course_id)
+    if course is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Predmet ne postoji.")
+
+    rows = await attendance_service.get_session_attendances(db, session_id)
+    attendances = [
+        SessionAttendanceItem(
+            attendance_id=attendance.id,
+            session_id=attendance.session_id,
+            student_id=student.id,
+            first_name=student.first_name,
+            last_name=student.last_name,
+            index_number=student.index_number,
+            email=student.email,
+            check_in_time=attendance.check_in_time,
+            ip_address=attendance.ip_address,
+            user_agent=attendance.user_agent,
+            suspicious=attendance.suspicious,
+        )
+        for attendance, student in rows
+    ]
+
+    return SessionAttendanceDashboard(
+        session_id=session.id,
+        course_id=course.id,
+        course_name=course.name,
+        course_code=course.code,
+        session_status=session.status,
+        total_attendance=len(attendances),
+        attendances=attendances,
     )
 
 
