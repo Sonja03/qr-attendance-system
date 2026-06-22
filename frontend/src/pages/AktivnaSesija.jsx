@@ -99,7 +99,10 @@ function AktivnaSesija() {
           ) : (
             <>
               <div className="bg-white p-4 rounded-lg">
-                <QRCodeSVG value={qrData.scan_url} size={200} />
+                <QRCodeSVG
+                  value={`http://${window.location.host}/scan?token=${qrData.token}`}
+                  size={200}
+                />
               </div>
               <p className="text-sm text-[var(--color-text-secondary)]">Sljedeće osvježavanje za {secondsLeft}s</p>
             </>

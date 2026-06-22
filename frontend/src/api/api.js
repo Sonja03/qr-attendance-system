@@ -1,4 +1,4 @@
-const API_BASE_URL = "http://localhost:8000";
+const API_BASE_URL = `http://${window.location.hostname}:8000`;
 
 // In-memory "baza" predmeta na frontendu - zamjena za localStorage (ne radi u
 // ovom okruzenju) i za /api/courses (endpoint jos ne postoji na backendu).
