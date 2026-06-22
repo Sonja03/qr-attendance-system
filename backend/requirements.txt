@@ -16,3 +16,4 @@ authlib
 httpx
 pytest
 pytest-asyncio
+aiosqlite

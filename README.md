@@ -66,3 +66,11 @@ docker compose up -d --build
 6. QR endpoint koristi `X-Frontend-Origin` header i automatski vraca `scan_url` sa tom istom adresom.
 7. Ako header nije poslat, koristi se `FRONTEND_URL` iz `.env`.
 8. Skenirani QR treba otvoriti link oblika `http://192.168.1.25:5173/scan?token=...`.
+
+## Backend testovi
+
+Sigurnosni testovi za QR evidenciju prisustva pokrecu se komandom:
+
+```bash
+pytest backend/tests
+```
