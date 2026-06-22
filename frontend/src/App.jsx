@@ -8,6 +8,7 @@ import DetaljiPredmeta from "./pages/DetaljiPredmeta";
 import UploadListe from "./pages/UploadListe";
 import KreiranjeSesije from "./pages/KreiranjeSesije";
 import AktivnaSesija from "./pages/AktivnaSesija";
+import PrijaveSesije from "./pages/PrijaveSesije";
 import ScanStranica from "./pages/ScanStranica";
 import Analitika from "./pages/Analitika";
 import Export from "./pages/Export";
@@ -57,6 +58,14 @@ function App() {
         element={
           <Layout>
             <AktivnaSesija />
+          </Layout>
+        }
+      />
+      <Route
+        path="/sesija/:id/prijave"
+        element={
+          <Layout>
+            <PrijaveSesije />
           </Layout>
         }
       />

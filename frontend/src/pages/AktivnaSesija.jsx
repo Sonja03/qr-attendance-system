@@ -75,13 +75,18 @@ function AktivnaSesija() {
           <h1 className="page-title">Aktivna sesija</h1>
           {predmet && <p className="text-[var(--color-text-secondary)]">{predmet.name}</p>}
         </div>
-        <button
-          onClick={handleZatvori}
-          disabled={closing}
-          className="btn-danger disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {closing ? "Zatvaranje..." : "Zatvori sesiju"}
-        </button>
+        <div className="flex items-center gap-3">
+          <button onClick={() => navigate(`/sesija/${id}/prijave`)} className="btn-secondary">
+            Pregled prijava
+          </button>
+          <button
+            onClick={handleZatvori}
+            disabled={closing}
+            className="btn-danger disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {closing ? "Zatvaranje..." : "Zatvori sesiju"}
+          </button>
+        </div>
       </div>
 
       {closeError && (
