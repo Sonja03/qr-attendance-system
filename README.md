@@ -74,3 +74,26 @@ Sigurnosni testovi za QR evidenciju prisustva pokrecu se komandom:
 ```bash
 pytest backend/tests
 ```
+
+## Keycloak/OIDC auth
+
+Backend podrzava osnovnu validaciju Keycloak access tokena. Lokalni demo ostaje kompatibilan jer je `AUTH_ENABLED=false` podrazumijevana vrijednost.
+
+Glavne env varijable:
+
+```env
+AUTH_ENABLED=false
+KEYCLOAK_URL=http://keycloak:8080
+KEYCLOAK_REALM=attendance
+KEYCLOAK_CLIENT_ID=attendance-frontend
+KEYCLOAK_ISSUER=http://localhost:8080/realms/attendance
+KEYCLOAK_JWKS_URL=http://keycloak:8080/realms/attendance/protocol/openid-connect/certs
+```
+
+Auth endpoint:
+
+```bash
+curl http://localhost:8000/auth/me
+```
+
+Rucno podesavanje Keycloak-a opisano je u `docs/keycloak-setup.md`.

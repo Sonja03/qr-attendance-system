@@ -18,7 +18,10 @@ class Settings(BaseSettings):
     jwt_secret: str = Field(default="change-me", validation_alias="JWT_SECRET")
     keycloak_url: str = Field(default="http://keycloak:8080", validation_alias="KEYCLOAK_URL")
     keycloak_realm: str = Field(default="attendance", validation_alias="KEYCLOAK_REALM")
-    keycloak_client_id: str = Field(default="attendance-app", validation_alias="KEYCLOAK_CLIENT_ID")
+    keycloak_client_id: str = Field(default="attendance-frontend", validation_alias="KEYCLOAK_CLIENT_ID")
+    keycloak_issuer: str | None = Field(default=None, validation_alias="KEYCLOAK_ISSUER")
+    keycloak_jwks_url: str | None = Field(default=None, validation_alias="KEYCLOAK_JWKS_URL")
+    auth_enabled: bool = Field(default=False, validation_alias="AUTH_ENABLED")
     frontend_url: str = Field(default="http://localhost:5173", validation_alias="FRONTEND_URL")
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")

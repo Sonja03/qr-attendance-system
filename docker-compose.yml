@@ -34,7 +34,10 @@ services:
       JWT_SECRET: ${JWT_SECRET:-change-me}
       KEYCLOAK_URL: ${KEYCLOAK_URL:-http://keycloak:8080}
       KEYCLOAK_REALM: ${KEYCLOAK_REALM:-attendance}
-      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-attendance-app}
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-attendance-frontend}
+      KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER:-http://localhost:8080/realms/attendance}
+      KEYCLOAK_JWKS_URL: ${KEYCLOAK_JWKS_URL:-http://keycloak:8080/realms/attendance/protocol/openid-connect/certs}
+      AUTH_ENABLED: ${AUTH_ENABLED:-false}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
     ports:
       - "8000:8000"

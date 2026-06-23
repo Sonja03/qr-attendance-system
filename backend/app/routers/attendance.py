@@ -6,6 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
+from app.auth.keycloak import CurrentUser, get_optional_current_user
 from app.database import get_db
 from app.models import SessionStatus
 from app.schemas import AttendanceCheckInRequest, AttendanceCheckInResponse, AttendanceDeleteResponse
@@ -20,6 +21,7 @@ async def check_in_attendance(
     payload: AttendanceCheckInRequest,
     request: Request,
     db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser | None = Depends(get_optional_current_user),
 ) -> AttendanceCheckInResponse:
     settings = get_settings()
 
@@ -48,7 +50,7 @@ async def check_in_attendance(
     if session.status != SessionStatus.ACTIVE:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Sesija nije aktivna.")
 
-    student_email = str(payload.student_email).lower()
+    student_email = current_user.email if current_user and current_user.is_student else str(payload.student_email).lower()
     student = await attendance_service.get_student_by_email(db, student_email)
     if student is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student ne postoji.")
