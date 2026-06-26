@@ -1,4 +1,10 @@
+import keycloak from "../keycloak";
+
 const API_BASE_URL = `http://${window.location.hostname}:8000`;
+
+function authHeaders() {
+  return keycloak?.token ? { Authorization: `Bearer ${keycloak.token}` } : {};
+}
 
 // In-memory "baza" predmeta na frontendu - zamjena za localStorage (ne radi u
 // ovom okruzenju) i za /api/courses (endpoint jos ne postoji na backendu).
@@ -31,9 +37,14 @@ export function formatSessionStatus(status) {
 }
 
 async function request(url, options) {
+  const mergedOptions = {
+    ...options,
+    headers: { ...authHeaders(), ...options?.headers },
+  };
+
   let response;
   try {
-    response = await fetch(url, options);
+    response = await fetch(url, mergedOptions);
   } catch {
     throw new Error(
       "Neuspješna konekcija sa serverom. Provjerite da li je backend pokrenut na " + API_BASE_URL + "."
@@ -119,6 +130,7 @@ export async function uploadAttendanceList(file) {
   try {
     response = await fetch(`${API_BASE_URL}/api/upload/attendance-list`, {
       method: "POST",
+      headers: authHeaders(),
       body: formData,
     });
   } catch {
@@ -165,7 +177,9 @@ export function getCourseDetails(id) {
 
 export async function getCourseStudents(id) {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/courses/${id}/students`);
+    const response = await fetch(`${API_BASE_URL}/api/courses/${id}/students`, {
+      headers: authHeaders(),
+    });
     if (!response.ok) {
       return [];
     }

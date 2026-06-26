@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import keycloak from "../keycloak";
 import { checkIn } from "../api/api";
 import LoadingSpinner from "../components/LoadingSpinner";
 import ErrorMessage from "../components/ErrorMessage";
@@ -14,34 +15,40 @@ const ERROR_MESSAGES_BY_STATUS = {
 
 const DEFAULT_ERROR_MESSAGE = "Greška pri evidenciji prisustva. Pokušajte ponovo.";
 
-// stranica za skeniranje, bez sidebar navigacije jer se otvara na mobitelu
+// stranica za skeniranje, bez sidebar navigacije jer se otvara na mobitelu.
+// Student je vec ulogovan preko Keycloak-a prije nego stranica i mountuje
+// (onLoad: "login-required", vidi main.jsx/keycloak.js), pa se email uzima
+// direktno iz tokena - student ga ne unosi rucno. Token ne mora sadrzati
+// email claim (zavisi od Keycloak konfiguracije), zato je preferred_username
+// fallback.
 function ScanStranica() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token");
+  const email = keycloak?.tokenParsed?.email || keycloak?.tokenParsed?.preferred_username;
 
-  const [email, setEmail] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+  const [submitting, setSubmitting] = useState(true);
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
+  const submittedTokenRef = useRef(null);
 
-  const handlePrijavi = async () => {
+  useEffect(() => {
+    if (!token || submittedTokenRef.current === token) return;
+    submittedTokenRef.current = token;
+
     if (!email) {
-      setError("Unesite email adresu.");
+      setSubmitting(false);
+      setError("Keycloak nalog nema podešen email. Obratite se administratoru.");
       return;
     }
 
-    setError(null);
     setSubmitting(true);
+    setError(null);
 
-    try {
-      const odgovor = await checkIn(token, email);
-      setResult(odgovor);
-    } catch (err) {
-      setError(ERROR_MESSAGES_BY_STATUS[err.status] || DEFAULT_ERROR_MESSAGE);
-    } finally {
-      setSubmitting(false);
-    }
-  };
+    checkIn(token, email)
+      .then(setResult)
+      .catch((err) => setError(ERROR_MESSAGES_BY_STATUS[err.status] || DEFAULT_ERROR_MESSAGE))
+      .finally(() => setSubmitting(false));
+  }, [token, email]);
 
   if (!token) {
     return (
@@ -57,7 +64,7 @@ function ScanStranica() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-accent)] px-4">
         <div className="card w-full max-w-sm p-8">
-          <SuccessMessage message="Prisustvo evidentirano uspješno!">
+          <SuccessMessage message="Prisustvo evidentirano">
             {result.student && <p className="text-sm text-[var(--color-text)] mb-1">{result.student}</p>}
             {result.session && <p className="text-sm text-[var(--color-text)]">{result.session}</p>}
           </SuccessMessage>
@@ -70,40 +77,14 @@ function ScanStranica() {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-accent)] px-4">
       <div className="card w-full max-w-sm p-8 text-center">
         <h1 className="page-title mb-1">Evidencija prisustva</h1>
-        <p className="text-[var(--color-text-secondary)] mb-6">Unesite email da potvrdite prisustvo</p>
+        <p className="text-[var(--color-text-secondary)] mb-6">{email || "Provjera Keycloak naloga..."}</p>
 
-        <div className="text-left">
-          <label className="field-label">Email studenta</label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="input-field"
-            placeholder="ime.prezime@etf.unibl.org"
-            inputMode="email"
-            autoCapitalize="none"
-            autoComplete="email"
-          />
-        </div>
-
-        {submitting && (
-          <div className="mt-4">
-            <LoadingSpinner label="Evidentiranje prisustva..." />
-          </div>
-        )}
+        {submitting && <LoadingSpinner label="Evidentiranje prisustva..." />}
         {error && !submitting && (
           <div className="mt-4">
             <ErrorMessage message={error} />
           </div>
         )}
-
-        <button
-          onClick={handlePrijavi}
-          disabled={submitting}
-          className="btn-primary w-full mt-6 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
-        >
-          {submitting ? "Prijavljivanje..." : "Prijavi prisustvo"}
-        </button>
       </div>
     </div>
   );

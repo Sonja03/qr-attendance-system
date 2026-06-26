@@ -6,4 +6,9 @@ export default defineConfig({
   build: {
     target: ["es2017", "safari13"],
   },
+  server: {
+    host: "0.0.0.0",
+    port: 5173,
+    allowedHosts: "all",
+  },
 });

@@ -2,6 +2,7 @@ import { NavLink } from "react-router-dom";
 
 // linkovi ka glavnim stranicama, detalji predmeta/sesije se otvaraju iz samih stranica
 const stavke = [
+  { put: "/upload", naziv: "Upload", ikona: "📥" },
   { put: "/predmeti", naziv: "Predmeti", ikona: "📚" },
   { put: "/analitika", naziv: "Analitika", ikona: "📊" },
   { put: "/export", naziv: "Export", ikona: "📤" }
