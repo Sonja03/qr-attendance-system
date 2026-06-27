@@ -1,5 +1,6 @@
 param(
-    [switch]$Build
+    [switch]$Build,
+    [string]$HostIp
 )
 
 $ErrorActionPreference = "Stop"
@@ -7,14 +8,71 @@ $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $repoRoot
 
-$hostIp = Get-NetIPAddress -AddressFamily IPv4 |
-    Where-Object {
-        $_.IPAddress -match '^(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)' -and
-        $_.IPAddress -notmatch '^169\.254\.' -and
-        $_.PrefixOrigin -ne 'WellKnown'
-    } |
-    Sort-Object InterfaceMetric |
-    Select-Object -First 1 -ExpandProperty IPAddress
+function Test-PrivateIpv4([string]$IpAddress) {
+    return $IpAddress -match '^(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)' -and
+        $IpAddress -notmatch '^169\.254\.'
+}
+
+function Get-PreferredHostIp {
+    $virtualAdapterPattern = 'VMware|VirtualBox|Hyper-V|vEthernet|Docker|WSL|Loopback|TAP|TUN|Npcap|Bluetooth|Pseudo'
+    $preferredAdapterPattern = 'Wi-?Fi|Wireless|WLAN|Ethernet|Local Area Connection'
+
+    $candidates = Get-NetIPAddress -AddressFamily IPv4 |
+        Where-Object {
+            Test-PrivateIpv4 $_.IPAddress -and
+            $_.PrefixOrigin -ne 'WellKnown'
+        } |
+        ForEach-Object {
+            $ip = $_
+            $adapter = Get-NetAdapter -InterfaceIndex $ip.InterfaceIndex -ErrorAction SilentlyContinue
+            if (-not $adapter -or $adapter.Status -ne 'Up') {
+                return
+            }
+
+            $adapterText = "$($adapter.Name) $($adapter.InterfaceDescription) $($ip.InterfaceAlias)"
+            if ($adapterText -match $virtualAdapterPattern) {
+                return
+            }
+
+            $score = 0
+            if ($adapterText -match $preferredAdapterPattern) {
+                $score += 100
+            }
+            if ($adapter.HardwareInterface) {
+                $score += 50
+            }
+            if ($ip.PrefixOrigin -eq 'Dhcp') {
+                $score += 10
+            }
+
+            [pscustomobject]@{
+                IPAddress = $ip.IPAddress
+                InterfaceAlias = $ip.InterfaceAlias
+                InterfaceMetric = $ip.InterfaceMetric
+                Score = $score
+            }
+        }
+
+    $selected = $candidates |
+        Sort-Object @{ Expression = 'Score'; Descending = $true }, @{ Expression = 'InterfaceMetric'; Descending = $false } |
+        Select-Object -First 1
+
+    return $selected
+}
+
+if ($HostIp) {
+    if (-not (Test-PrivateIpv4 $HostIp)) {
+        throw "Vrijednost -HostIp '$HostIp' ne izgleda kao lokalna privatna IPv4 adresa."
+    }
+    $selectedHost = [pscustomobject]@{
+        IPAddress = $HostIp
+        InterfaceAlias = "rucno zadano"
+    }
+} else {
+    $selectedHost = Get-PreferredHostIp
+}
+
+$hostIp = $selectedHost.IPAddress
 
 if (-not $hostIp) {
     throw "Ne mogu automatski pronaci lokalnu Wi-Fi/LAN IPv4 adresu."
@@ -53,7 +111,7 @@ VITE_KEYCLOAK_CLIENT_ID=attendance-frontend
 
 Set-Content -LiteralPath ".env" -Value $envContent -Encoding UTF8
 
-Write-Host "Detektovana lokalna adresa: $hostIp"
+Write-Host "Detektovana lokalna adresa: $hostIp ($($selectedHost.InterfaceAlias))"
 Write-Host "Frontend: https://$hostIp"
 Write-Host "Keycloak: https://$hostIp`:8443"
 
