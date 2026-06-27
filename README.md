@@ -28,6 +28,40 @@ Kopirati `.env.example` u `.env` i prilagoditi vrijednosti po potrebi.
 docker compose up --build
 ```
 
+## Pokretanje za demo sa telefonom
+
+Na Windowsu najjednostavnije pokrenuti:
+
+```powershell
+.\scripts\start-dev.ps1 -Build
+```
+
+Skripta automatski pronalazi lokalnu Wi-Fi/LAN IPv4 adresu racunara, upisuje je u `.env` i pokrece Docker Compose. Aplikaciju na laptopu i telefonu otvarati preko iste HTTPS adrese koju skripta ispise, npr. `https://192.168.1.25`.
+
+Nakon prvog pokretanja ili promjene Wi-Fi IP adrese, azurirati Keycloak redirect URI-jeve:
+
+```bash
+./infra/keycloak/keycloak-setup.sh
+```
+
+Javni ulaz za aplikaciju je nginx:
+
+- Frontend: `https://<HOST_IP>`
+- Backend kroz isti origin: `https://<HOST_IP>/...`
+- Keycloak: `https://<HOST_IP>:8443`
+
+Ne treba rucno mijenjati frontend API URL na `http://<HOST_IP>:8000`; frontend u Docker demo modu koristi isti HTTPS origin kao stranica.
+
+Za provjeru deploymenta iz potpuno cistog stanja:
+
+```powershell
+docker compose down -v
+.\scripts\start-dev.ps1 -Build
+docker compose ps
+```
+
+Svi servisi treba da budu `healthy`: `postgres`, `keycloak`, `backend`, `frontend` i `nginx`.
+
 ## Pokretanje preko Docker Compose
 
 Za lokalno pokretanje svih servisa:

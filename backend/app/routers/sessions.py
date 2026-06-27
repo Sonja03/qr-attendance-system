@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from urllib.parse import urlencode
+from urllib.parse import urlsplit, urlunsplit
 
 from fastapi import APIRouter, Depends, Header, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -36,7 +36,7 @@ async def get_session(session_id: int, db: AsyncSession = Depends(get_db)) -> Se
 @router.get("/sessions/{session_id}/qr", response_model=SessionQrTokenRead)
 async def get_session_qr_token(
     session_id: int,
-    x_frontend_origin: str | None = Header(default=None),
+    x_frontend_origin: str | None = Header(default=None, alias="X-Frontend-Origin"),
     db: AsyncSession = Depends(get_db),
 ) -> SessionQrTokenRead:
     session = await session_service.get_session(db, session_id)
@@ -56,8 +56,11 @@ async def get_session_qr_token(
         ttl_seconds=settings.qr_token_ttl_seconds,
         secret=settings.jwt_secret,
     )
-    frontend_origin = (x_frontend_origin or settings.frontend_url).strip().rstrip("/")
-    scan_url = f"{frontend_origin}/scan?{urlencode({'token': token})}"
+    frontend_origin = x_frontend_origin or settings.frontend_url
+    parsed_frontend_url = urlsplit(frontend_origin.strip())
+    scheme = "https" if parsed_frontend_url.scheme == "http" else parsed_frontend_url.scheme or "https"
+    frontend_url = urlunsplit((scheme, parsed_frontend_url.netloc, parsed_frontend_url.path.rstrip("/"), "", ""))
+    scan_url = f"{frontend_url}/scan?token={token}"
 
     return SessionQrTokenRead(
         token=token,

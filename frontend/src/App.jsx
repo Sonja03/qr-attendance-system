@@ -12,7 +12,7 @@ import ScanStranica from "./pages/ScanStranica";
 import Analitika from "./pages/Analitika";
 import Export from "./pages/Export";
 
-const EMPLOYEE_ROLES = ["employee", "zaposleni"];
+const EMPLOYEE_ROLES = ["employee", "zaposleni", "teacher", "assistant", "demonstrator"];
 const STUDENT_ROLE = "student";
 
 function getRoles(keycloak) {
@@ -34,8 +34,9 @@ function App({ keycloak, authEnabled }) {
   const roles = authEnabled ? getRoles(keycloak) : [];
   const isEmployee = roles.some((role) => EMPLOYEE_ROLES.includes(role));
   const isStudentOnly = authEnabled && !isEmployee && roles.includes(STUDENT_ROLE);
+  const canUseEmployeePages = !authEnabled || isEmployee;
 
-  if (isStudentOnly) {
+  if (isStudentOnly || !canUseEmployeePages) {
     return (
       <Routes>
         <Route path="/scan" element={<ScanStranica />} />
@@ -46,7 +47,7 @@ function App({ keycloak, authEnabled }) {
 
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/predmeti" replace />} />
+      <Route path="/" element={<Navigate to={isEmployee ? "/upload" : "/predmeti"} replace />} />
       <Route path="/scan" element={<ScanStranica />} />
 
       <Route

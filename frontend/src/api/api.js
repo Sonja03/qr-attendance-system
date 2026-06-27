@@ -1,6 +1,7 @@
 import keycloak from "../keycloak";
 
-const API_BASE_URL = `http://${window.location.hostname}:8000`;
+const configuredApiUrl = import.meta.env.VITE_API_URL?.trim();
+const API_BASE_URL = (configuredApiUrl || window.location.origin).replace(/\/$/, "");
 
 function authHeaders() {
   return keycloak?.token ? { Authorization: `Bearer ${keycloak.token}` } : {};

@@ -6,8 +6,7 @@
 #
 # Realm/klijent vec moraju postojati (kreirala ih Nikolina) - ova skripta
 # samo azurira redirect URI-jeve i web origins klijenta, potrebne da
-# frontend (Vite/keycloak-js) moze da se prijavi sa http://localhost:5173
-# i http://192.168.100.166:5173.
+# frontend (Vite/keycloak-js) moze da se prijavi sa lokalne i Wi-Fi adrese.
 #
 # Zahtjeva: docker compose (ili docker-compose) i pokrenut "keycloak" servis
 # (docker compose up -d keycloak).
@@ -19,7 +18,7 @@
 set -euo pipefail
 
 REALM="${KEYCLOAK_REALM:-attendance}"
-CLIENT_ID="${KEYCLOAK_CLIENT_ID:-attendance-app}"
+CLIENT_ID="${KEYCLOAK_CLIENT_ID:-attendance-frontend}"
 ADMIN_USER="${KEYCLOAK_ADMIN:-admin}"
 ADMIN_PASSWORD="${KEYCLOAK_ADMIN_PASSWORD:-admin}"
 SERVICE="${KEYCLOAK_SERVICE:-keycloak}"
@@ -27,8 +26,15 @@ SERVICE="${KEYCLOAK_SERVICE:-keycloak}"
 INTERNAL_URL="${KEYCLOAK_INTERNAL_URL:-http://localhost:8080}"
 KCADM="/opt/keycloak/bin/kcadm.sh"
 
-HOST_IP="${HOST_IP:-192.168.100.166}"
-REDIRECT_URIS_JSON="[\"http://localhost:5173/*\",\"https://localhost:5173/*\",\"http://${HOST_IP}:5173/*\",\"https://${HOST_IP}/*\"]"
+HOST_IP="${HOST_IP:-}"
+if [ -z "${HOST_IP}" ]; then
+  HOST_IP="$(hostname -I 2>/dev/null | tr ' ' '\n' | grep -E '^(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)' | head -n 1 || true)"
+fi
+if [ -z "${HOST_IP}" ]; then
+  HOST_IP="localhost"
+fi
+
+REDIRECT_URIS_JSON="[\"http://localhost:5173/*\",\"https://localhost/*\",\"https://localhost:5173/*\",\"https://${HOST_IP}/*\",\"https://${HOST_IP}:5173/*\"]"
 WEB_ORIGINS_JSON='["*"]'
 
 # docker-compose.yml je u korijenu repozitorija - "cd" tamo da "docker compose"

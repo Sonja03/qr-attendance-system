@@ -226,6 +226,17 @@ def test_expired_qr_token_returns_unauthorized(client, test_db):
     assert asyncio.run(_attendance_count(test_db, data["session_id"])) == 0
 
 
+def test_active_session_qr_uses_https_scan_url(client, test_db):
+    data = asyncio.run(_seed_course_session_students(test_db))
+    settings = get_settings()
+    settings.frontend_url = "http://example.test:5173"
+
+    response = client.get(f"/sessions/{data['session_id']}/qr")
+
+    assert response.status_code == 200
+    assert response.json()["scan_url"].startswith("https://example.test:5173/scan?")
+
+
 def test_invalid_token_returns_unauthorized(client):
     response = client.post(
         "/attendance/check-in",

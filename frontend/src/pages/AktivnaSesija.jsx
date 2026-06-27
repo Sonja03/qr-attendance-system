@@ -6,7 +6,7 @@ import { getQrToken, closeSession, getCourseDetails, formatClassType, formatSess
 import LoadingSpinner from "../components/LoadingSpinner";
 import ErrorMessage from "../components/ErrorMessage";
 
-const REFRESH_SECONDS = 30;
+const DEFAULT_QR_SECONDS = 120;
 
 function AktivnaSesija() {
   const { id } = useParams();
@@ -18,32 +18,42 @@ function AktivnaSesija() {
 
   const [qrData, setQrData] = useState(null);
   const [qrError, setQrError] = useState(null);
-  const [secondsLeft, setSecondsLeft] = useState(REFRESH_SECONDS);
+  const [secondsLeft, setSecondsLeft] = useState(DEFAULT_QR_SECONDS);
   const [closing, setClosing] = useState(false);
   const [closeError, setCloseError] = useState(null);
 
   useEffect(() => {
     let aktivno = true;
+    let refreshTimeoutId = null;
 
-    const ucitajQr = async () => {
+    const scheduleRefresh = (expiresIn) => {
+      const refreshAfterSeconds = Math.max(Number(expiresIn) || DEFAULT_QR_SECONDS, 1);
+      refreshTimeoutId = window.setTimeout(ucitajQr, refreshAfterSeconds * 1000);
+    };
+
+    async function ucitajQr() {
       try {
         const podaci = await getQrToken(id);
         if (!aktivno) return;
+
+        const expiresIn = Number(podaci.expires_in) || DEFAULT_QR_SECONDS;
         setQrData(podaci);
         setQrError(null);
-        setSecondsLeft(REFRESH_SECONDS);
+        setSecondsLeft(expiresIn);
+        scheduleRefresh(expiresIn);
       } catch (err) {
         if (!aktivno) return;
-        setQrError(err.message || "Greška prilikom dohvata QR koda.");
+        setQrError(err.message || "Greska prilikom dohvata QR koda.");
       }
-    };
+    }
 
     ucitajQr();
-    const refreshId = setInterval(ucitajQr, REFRESH_SECONDS * 1000);
 
     return () => {
       aktivno = false;
-      clearInterval(refreshId);
+      if (refreshTimeoutId) {
+        clearTimeout(refreshTimeoutId);
+      }
     };
   }, [id]);
 
@@ -63,7 +73,7 @@ function AktivnaSesija() {
       await closeSession(id);
       navigate(session ? `/predmeti/${session.course_id}` : "/predmeti");
     } catch (err) {
-      setCloseError(err.message || "Greška prilikom zatvaranja sesije.");
+      setCloseError(err.message || "Greska prilikom zatvaranja sesije.");
       setClosing(false);
     }
   };
@@ -104,12 +114,11 @@ function AktivnaSesija() {
           ) : (
             <>
               <div className="bg-white p-4 rounded-lg">
-                <QRCodeSVG
-                  value={`http://${window.location.host}/scan?token=${qrData.token}`}
-                  size={200}
-                />
+                <QRCodeSVG value={qrData.scan_url} size={200} />
               </div>
-              <p className="text-sm text-[var(--color-text-secondary)]">Sljedeće osvježavanje za {secondsLeft}s</p>
+              <p className="text-sm text-[var(--color-text-secondary)]">
+                Sljedece osvjezavanje za {secondsLeft}s
+              </p>
             </>
           )}
         </div>
@@ -141,7 +150,7 @@ function AktivnaSesija() {
               <div className="flex justify-between">
                 <dt className="text-[var(--color-text-secondary)]">Termin</dt>
                 <dd className="font-medium text-[var(--color-text)]">
-                  {session.start_time?.slice(0, 5)}–{session.end_time?.slice(0, 5)}
+                  {session.start_time?.slice(0, 5)}-{session.end_time?.slice(0, 5)}
                 </dd>
               </div>
               {session.group_number && (
