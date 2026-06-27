@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 from hashlib import sha256
 
-from sqlalchemy import delete, or_, select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import Base, SessionLocal, engine
@@ -147,12 +147,13 @@ async def upsert_user(db: AsyncSession, email: str, full_name: str, role: UserRo
 async def ensure_students(db: AsyncSession) -> dict[str, Student]:
     students: dict[str, Student] = {}
     for demo_student in ALL_STUDENTS:
-        result = await db.execute(
-            select(Student).where(
-                or_(Student.email == demo_student.email, Student.index_number == demo_student.index_number)
-            )
-        )
+        result = await db.execute(select(Student).where(Student.email == demo_student.email))
         student = result.scalars().first()
+
+        if student is None:
+            result = await db.execute(select(Student).where(Student.index_number == demo_student.index_number))
+            student = result.scalars().first()
+
         if student is None:
             student = Student(
                 first_name=demo_student.first_name,
@@ -162,7 +163,7 @@ async def ensure_students(db: AsyncSession) -> dict[str, Student]:
             )
             db.add(student)
             await db.flush()
-        else:
+        elif student.index_number.startswith("DEMO-"):
             student.first_name = demo_student.first_name
             student.last_name = demo_student.last_name
             student.email = demo_student.email
