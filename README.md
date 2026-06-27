@@ -62,6 +62,16 @@ docker compose ps
 
 Svi servisi treba da budu `healthy`: `postgres`, `keycloak`, `backend`, `frontend` i `nginx`.
 
+## Demo podaci
+
+Nakon pokretanja sistema demo bazu je moguce napuniti predavanjima, studentima, sesijama i prisustvima:
+
+```powershell
+.\scripts\seed-demo.ps1
+```
+
+Seed kreira 3 demo predmeta (`DEMO-PISIO`, `DEMO-IS`, `DEMO-ORT`), 20 studenata, zatvorene sesije za analitiku/export i jednu aktivnu sesiju na predmetu `DEMO-PISIO`. Skripta je idempotentna, pa se moze pokrenuti vise puta bez dupliranja demo podataka.
+
 ## Pokretanje preko Docker Compose
 
 Za lokalno pokretanje svih servisa:
