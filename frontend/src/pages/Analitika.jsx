@@ -13,7 +13,7 @@ import {
 import LoadingSpinner from "../components/LoadingSpinner";
 import ErrorMessage from "../components/ErrorMessage";
 
-const BOJA_ACCENT = "#3b82f6";
+const BOJA_ACCENT = "#ec4899";
 
 function formatDatumKratko(datum) {
   const [, mjesec, dan] = datum.split("-");
@@ -165,7 +165,7 @@ function Analitika() {
                   aktivan ? "ring-2 ring-[var(--color-accent)]" : ""
                 }`}
               >
-                <div className={`h-1.5 ${aktivan ? "bg-[var(--color-accent)]" : "bg-slate-200"}`} />
+                <div className={`h-1.5 ${aktivan ? "bg-[var(--color-accent)]" : "bg-pink-100"}`} />
                 <div className="p-5">
                   <span className="badge mb-3">{predmet.study_program}</span>
                   <h2 className="text-lg font-bold text-[var(--color-text)] mb-1">{predmet.name}</h2>
@@ -192,7 +192,7 @@ function Analitika() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
               <div className="card-hover p-5 flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0 bg-blue-50 text-blue-600">
+                <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0 bg-pink-50 text-pink-600">
                   👥
                 </div>
                 <div>
@@ -201,7 +201,7 @@ function Analitika() {
                 </div>
               </div>
               <div className="card-hover p-5 flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0 bg-emerald-50 text-emerald-600">
+                <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0 bg-fuchsia-50 text-fuchsia-600">
                   📈
                 </div>
                 <div>
@@ -212,7 +212,7 @@ function Analitika() {
                 </div>
               </div>
               <div className="card-hover p-5 flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0 bg-amber-50 text-amber-600">
+                <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0 bg-rose-50 text-rose-600">
                   🗓️
                 </div>
                 <div>
@@ -229,9 +229,9 @@ function Analitika() {
               ) : (
                 <ResponsiveContainer width="100%" height={240}>
                   <LineChart data={analitika.trend} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                    <XAxis dataKey="datumKratko" tick={{ fontSize: 12, fill: "#64748b" }} />
-                    <YAxis domain={[0, 100]} tick={{ fontSize: 12, fill: "#64748b" }} unit="%" />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#fbcfe8" />
+                    <XAxis dataKey="datumKratko" tick={{ fontSize: 12, fill: "#8a4969" }} />
+                    <YAxis domain={[0, 100]} tick={{ fontSize: 12, fill: "#8a4969" }} unit="%" />
                     <Tooltip
                       formatter={(vrijednost) => [`${vrijednost}%`, "Prisustvo"]}
                       labelFormatter={(label, payload) => payload?.[0]?.payload?.naziv || label}
@@ -268,8 +268,8 @@ function Analitika() {
                       {analitika.tabelaStudenata.map((s, i) => (
                         <tr
                           key={s.id}
-                          className={`border-t border-slate-100 transition-colors hover:bg-blue-50 ${
-                            s.ispodPraga ? "bg-red-50" : i % 2 === 1 ? "bg-slate-50/70" : ""
+                          className={`border-t border-pink-100 transition-colors hover:bg-pink-50 ${
+                            s.ispodPraga ? "bg-rose-50" : i % 2 === 1 ? "bg-pink-50/50" : ""
                           }`}
                         >
                           <td className="px-4 py-3 whitespace-nowrap">
@@ -280,7 +280,7 @@ function Analitika() {
                           <td className="px-4 py-3">{s.izostanci}</td>
                           <td
                             className={`px-4 py-3 font-semibold ${
-                              s.ispodPraga ? "text-red-600" : "text-[var(--color-text)]"
+                              s.ispodPraga ? "text-rose-700" : "text-[var(--color-text)]"
                             }`}
                           >
                             {s.procenat.toFixed(1)}%
@@ -313,8 +313,8 @@ function Analitika() {
                       {analitika.sesijePregled.map((sesija, i) => (
                         <tr
                           key={sesija.id}
-                          className={`border-t border-slate-100 transition-colors hover:bg-blue-50 ${
-                            i % 2 === 1 ? "bg-slate-50/70" : ""
+                          className={`border-t border-pink-100 transition-colors hover:bg-pink-50 ${
+                            i % 2 === 1 ? "bg-pink-50/50" : ""
                           }`}
                         >
                           <td className="px-4 py-3 whitespace-nowrap">

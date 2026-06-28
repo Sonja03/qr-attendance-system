@@ -99,6 +99,10 @@ export function getCourseSessions(courseId) {
   return request(`${API_BASE_URL}/courses/${courseId}/sessions`);
 }
 
+export function getSession(sessionId) {
+  return request(`${API_BASE_URL}/sessions/${sessionId}`);
+}
+
 export function getQrToken(sessionId) {
   return request(`${API_BASE_URL}/sessions/${sessionId}/qr`, {
     headers: {
@@ -162,6 +166,10 @@ export function getCourses() {
 // sesiji), ovo zove pravi /api/courses endpoint i vraca sve predmete iz baze.
 export function getAllCourses() {
   return request(`${API_BASE_URL}/api/courses`);
+}
+
+export function getCourse(id) {
+  return request(`${API_BASE_URL}/api/courses/${id}`);
 }
 
 export function addCourse(course) {

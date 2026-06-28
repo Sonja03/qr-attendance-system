@@ -70,7 +70,7 @@ Nakon pokretanja sistema demo bazu je moguce napuniti predavanjima, studentima, 
 .\scripts\seed-demo.ps1
 ```
 
-Seed kreira 3 demo predmeta (`DEMO-PISIO`, `DEMO-IS`, `DEMO-ORT`), 20 studenata, zatvorene sesije za analitiku/export i jednu aktivnu sesiju na predmetu `DEMO-PISIO`. Skripta je idempotentna, pa se moze pokrenuti vise puta bez dupliranja demo podataka.
+Seed cita stvarne evidencione liste iz foldera `testfiles` (podrzan je i naziv `test_files` kroz env varijablu `DEMO_TEST_FILES_DIR`), ignorise fajl/predmet sa sifrom `2296`, kreira ostale predmete i studente istom logikom kao upload, pa za svaki predmet dodaje 5 zatvorenih sesija i 1 aktivnu sesiju sa demo prisustvima. Skripta brise prethodne seed sesije za te predmete prije ponovnog punjenja, pa se moze pokrenuti vise puta bez dupliranja sesija i prisustava.
 
 ## Pokretanje preko Docker Compose
 

@@ -66,10 +66,10 @@ function PrijaveSesije() {
           <span className="relative flex h-2.5 w-2.5">
             <span
               className={`absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                aktivna ? "bg-green-400 animate-ping" : "bg-slate-300"
+                aktivna ? "bg-pink-400 animate-ping" : "bg-rose-200"
               }`}
             />
-            <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${aktivna ? "bg-green-500" : "bg-slate-400"}`} />
+            <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${aktivna ? "bg-pink-500" : "bg-rose-300"}`} />
           </span>
           <span className="badge">{formatSessionStatus(dashboard.session_status)}</span>
         </div>
@@ -106,8 +106,8 @@ function PrijaveSesije() {
               {dashboard.attendances.map((a, i) => (
                 <tr
                   key={a.attendance_id}
-                  className={`border-t border-slate-100 transition-colors hover:bg-blue-50 ${
-                    i % 2 === 1 ? "bg-slate-50/70" : ""
+                  className={`border-t border-pink-100 transition-colors hover:bg-pink-50 ${
+                    i % 2 === 1 ? "bg-pink-50/50" : ""
                   }`}
                 >
                   <td className="px-4 py-3 whitespace-nowrap">
@@ -124,7 +124,7 @@ function PrijaveSesije() {
                     <button
                       onClick={() => handleObrisi(a.attendance_id)}
                       disabled={deletingId === a.attendance_id}
-                      className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {deletingId === a.attendance_id ? "Brisanje..." : "Obriši"}
                     </button>

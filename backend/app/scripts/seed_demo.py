@@ -1,137 +1,109 @@
 from __future__ import annotations
 
 import asyncio
+import os
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 from hashlib import sha256
+from pathlib import Path
 
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import Base, SessionLocal, engine
 from app.models import ActivityType, Attendance, Course, CourseStudent, Session, SessionStatus, Student, User, UserRole
+from app.services import course_service
+from app.services.file_parser import SUPPORTED_EXTENSIONS, ParsedAttendanceList, get_file_extension, parse_attendance_list
 
 
-EMPLOYEE_EMAIL = "profesor@example.edu"
-DEMO_DOMAIN = "student.example.edu"
+UPLOAD_EMPLOYEE_EMAIL = "test@etf.unibl.org"
+SESSION_OWNER_EMAIL = "profesor@example.edu"
+SESSION_COUNT_PER_COURSE = 6
+CLOSED_SESSIONS_PER_COURSE = 5
+IGNORED_TEST_FILE_NAMES = {"st_spisak_studenata_na_predmetu_aktivnost_2296_ng1_L.xlsx"}
+IGNORED_TEST_COURSE_CODES = {"2296"}
+
+KEYCLOAK_DEMO_EMAILS = {
+    "nevena.jovanovic@student.example.edu",
+    "jelica.vucic@student.example.edu",
+    "sonja.galic@student.example.edu",
+    "nikolina.gataric@student.example.edu",
+    "mihajlo.jojic@student.example.edu",
+}
 
 
 @dataclass(frozen=True)
-class DemoStudent:
-    first_name: str
-    last_name: str
-    index_number: str
-    email: str
-    attendance_rate: float
-
-
-@dataclass(frozen=True)
-class DemoCourse:
-    name: str
-    code: str
-    study_program: str
-    study_type: str
-    study_year: int
-    semester: int
-    class_type: str
-    group_name: str
-    student_emails: tuple[str, ...]
-    closed_session_count: int
-    has_active_session: bool = False
-
-
-KEYCLOAK_STUDENTS = (
-    DemoStudent("Nevena", "Jovanovic", "DEMO-001", f"nevena.jovanovic@{DEMO_DOMAIN}", 0.95),
-    DemoStudent("Jelica", "Vucic", "DEMO-002", f"jelica.vucic@{DEMO_DOMAIN}", 0.72),
-    DemoStudent("Sonja", "Galic", "DEMO-003", f"sonja.galic@{DEMO_DOMAIN}", 1.0),
-    DemoStudent("Nikolina", "Gataric", "DEMO-004", f"nikolina.gataric@{DEMO_DOMAIN}", 0.68),
-    DemoStudent("Mihajlo", "Jojic", "DEMO-005", f"mihajlo.jojic@{DEMO_DOMAIN}", 0.44),
-)
-
-EXTRA_STUDENTS = (
-    DemoStudent("Ana", "Markovic", "DEMO-006", f"ana.markovic@{DEMO_DOMAIN}", 0.91),
-    DemoStudent("Marko", "Petrovic", "DEMO-007", f"marko.petrovic@{DEMO_DOMAIN}", 0.82),
-    DemoStudent("Sara", "Ilic", "DEMO-008", f"sara.ilic@{DEMO_DOMAIN}", 0.77),
-    DemoStudent("Luka", "Savic", "DEMO-009", f"luka.savic@{DEMO_DOMAIN}", 0.58),
-    DemoStudent("Ivana", "Kovacevic", "DEMO-010", f"ivana.kovacevic@{DEMO_DOMAIN}", 0.36),
-    DemoStudent("Stefan", "Matic", "DEMO-011", f"stefan.matic@{DEMO_DOMAIN}", 0.88),
-    DemoStudent("Milica", "Popovic", "DEMO-012", f"milica.popovic@{DEMO_DOMAIN}", 0.63),
-    DemoStudent("David", "Todorovic", "DEMO-013", f"david.todorovic@{DEMO_DOMAIN}", 0.48),
-    DemoStudent("Teodora", "Nikolic", "DEMO-014", f"teodora.nikolic@{DEMO_DOMAIN}", 0.93),
-    DemoStudent("Vanja", "Stankovic", "DEMO-015", f"vanja.stankovic@{DEMO_DOMAIN}", 0.52),
-    DemoStudent("Petar", "Lazic", "DEMO-016", f"petar.lazic@{DEMO_DOMAIN}", 0.74),
-    DemoStudent("Maja", "Djuric", "DEMO-017", f"maja.djuric@{DEMO_DOMAIN}", 0.41),
-    DemoStudent("Bojan", "Simic", "DEMO-018", f"bojan.simic@{DEMO_DOMAIN}", 0.86),
-    DemoStudent("Tamara", "Ristic", "DEMO-019", f"tamara.ristic@{DEMO_DOMAIN}", 0.69),
-    DemoStudent("Filip", "Vasic", "DEMO-020", f"filip.vasic@{DEMO_DOMAIN}", 0.57),
-)
-
-ALL_STUDENTS = KEYCLOAK_STUDENTS + EXTRA_STUDENTS
-
-DEMO_COURSES = (
-    DemoCourse(
-        name="Projektovanje informacionih sistema u internet okruzenju",
-        code="DEMO-PISIO",
-        study_program="Racunarstvo i informatika",
-        study_type="Prvi ciklus",
-        study_year=3,
-        semester=6,
-        class_type="Predavanja",
-        group_name="G1",
-        student_emails=tuple(student.email for student in ALL_STUDENTS[:14]),
-        closed_session_count=9,
-        has_active_session=True,
-    ),
-    DemoCourse(
-        name="Informacioni sistemi",
-        code="DEMO-IS",
-        study_program="Racunarstvo i informatika",
-        study_type="Prvi ciklus",
-        study_year=2,
-        semester=4,
-        class_type="Auditorne vjezbe",
-        group_name="G2",
-        student_emails=tuple(student.email for student in (ALL_STUDENTS[0:5] + ALL_STUDENTS[10:20])),
-        closed_session_count=8,
-    ),
-    DemoCourse(
-        name="Osnovi racunarske tehnike",
-        code="DEMO-ORT",
-        study_program="Racunarstvo i informatika",
-        study_type="Prvi ciklus",
-        study_year=1,
-        semester=2,
-        class_type="Laboratorijske vjezbe",
-        group_name="L1",
-        student_emails=tuple(student.email for student in (ALL_STUDENTS[2:10] + ALL_STUDENTS[14:20])),
-        closed_session_count=7,
-    ),
-)
+class SeededCourse:
+    course: Course
+    parsed: ParsedAttendanceList
+    source_file: Path
 
 
 async def main() -> None:
+    test_files = find_test_files()
+
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)
 
     async with SessionLocal() as db:
-        students = await ensure_students(db)
-        await ensure_users(db, students)
-        courses = await ensure_courses(db)
-        await reset_demo_course_data(db, [course.id for course in courses.values()])
-        await link_students(db, courses, students)
-        await create_sessions_and_attendance(db, courses, students)
+        await ensure_seed_user(db)
+        await cleanup_legacy_demo_seed(db)
+        await cleanup_ignored_test_courses(db)
+
+        seeded_courses: list[SeededCourse] = []
+        for file_path in test_files:
+            seeded_courses.append(await upload_test_file(db, file_path))
+
+        await db.flush()
+        await reset_sessions_for_courses(db, [item.course.id for item in seeded_courses])
+        for course_index, item in enumerate(seeded_courses):
+            await seed_sessions_for_course(db, item.course, course_index)
+
         await db.commit()
 
     print("Demo seed zavrsen.")
-    print(f"Predmeti: {len(DEMO_COURSES)}")
-    print(f"Studenti: {len(ALL_STUDENTS)}")
-    print("Aktivna demo sesija je na predmetu DEMO-PISIO.")
+    print(f"Ucitanih test fajlova: {len(test_files)}")
+    print(f"Predmeta: {len(seeded_courses)}")
+    print(f"Sesija po predmetu: {SESSION_COUNT_PER_COURSE} ({CLOSED_SESSIONS_PER_COURSE} zatvorenih + 1 aktivna)")
 
 
-async def ensure_users(db: AsyncSession, students: dict[str, Student]) -> None:
-    await upsert_user(db, EMPLOYEE_EMAIL, "Demo Profesor", UserRole.EMPLOYEE)
-    for student in students.values():
-        await upsert_user(db, student.email, f"{student.first_name} {student.last_name}", UserRole.STUDENT)
+def find_test_files() -> list[Path]:
+    explicit_dir = os.getenv("DEMO_TEST_FILES_DIR")
+    candidate_dirs = [
+        Path(explicit_dir) if explicit_dir else None,
+        Path.cwd() / "testfiles",
+        Path.cwd() / "test_files",
+        Path("/app/testfiles"),
+        Path("/app/test_files"),
+        Path("/repo/testfiles"),
+        Path("/repo/test_files"),
+    ]
+
+    for directory in candidate_dirs:
+        if directory and directory.exists() and directory.is_dir():
+            files = sorted(
+                path
+                for path in directory.iterdir()
+                if path.is_file() and get_file_extension(path.name) in SUPPORTED_EXTENSIONS
+                and not is_ignored_test_file(path)
+            )
+            if files:
+                return files
+
+    searched = ", ".join(str(path) for path in candidate_dirs if path)
+    raise RuntimeError(
+        "Nisu pronadjeni test fajlovi za seed. "
+        "Ocekivan je folder 'testfiles' ili 'test_files' sa .xlsx/.csv fajlovima. "
+        f"Pretrazene putanje: {searched}"
+    )
+
+
+def is_ignored_test_file(file_path: Path) -> bool:
+    return file_path.name.lower() in {name.lower() for name in IGNORED_TEST_FILE_NAMES}
+
+
+async def ensure_seed_user(db: AsyncSession) -> None:
+    await upsert_user(db, SESSION_OWNER_EMAIL, "Demo Profesor", UserRole.EMPLOYEE)
 
 
 async def upsert_user(db: AsyncSession, email: str, full_name: str, role: UserRole) -> None:
@@ -144,132 +116,95 @@ async def upsert_user(db: AsyncSession, email: str, full_name: str, role: UserRo
         user.role = role
 
 
-async def ensure_students(db: AsyncSession) -> dict[str, Student]:
-    students: dict[str, Student] = {}
-    for demo_student in ALL_STUDENTS:
-        result = await db.execute(select(Student).where(Student.email == demo_student.email))
-        student = result.scalars().first()
+async def cleanup_legacy_demo_seed(db: AsyncSession) -> None:
+    legacy_course_ids = select(Course.id).where(Course.code.like("DEMO-%"))
+    legacy_session_ids = select(Session.id).where(Session.course_id.in_(legacy_course_ids))
 
-        if student is None:
-            result = await db.execute(select(Student).where(Student.index_number == demo_student.index_number))
-            student = result.scalars().first()
+    await db.execute(delete(Attendance).where(Attendance.session_id.in_(legacy_session_ids)))
+    await db.execute(delete(Session).where(Session.course_id.in_(legacy_course_ids)))
+    await db.execute(delete(CourseStudent).where(CourseStudent.course_id.in_(legacy_course_ids)))
+    await db.execute(delete(Course).where(Course.code.like("DEMO-%")))
+    await db.execute(delete(User).where(User.email.like("%@student.example.edu"), User.role == UserRole.STUDENT))
 
-        if student is None:
-            student = Student(
-                first_name=demo_student.first_name,
-                last_name=demo_student.last_name,
-                index_number=demo_student.index_number,
-                email=demo_student.email,
-            )
-            db.add(student)
-            await db.flush()
-        elif student.index_number.startswith("DEMO-"):
-            student.first_name = demo_student.first_name
-            student.last_name = demo_student.last_name
-            student.email = demo_student.email
-
-        students[demo_student.email] = student
-
-    return students
+    orphan_demo_students = select(Student.id).where(Student.index_number.like("DEMO-%"))
+    await db.execute(delete(CourseStudent).where(CourseStudent.student_id.in_(orphan_demo_students)))
+    await db.execute(delete(Student).where(Student.index_number.like("DEMO-%")))
+    await db.flush()
 
 
-async def ensure_courses(db: AsyncSession) -> dict[str, Course]:
-    courses: dict[str, Course] = {}
-    for demo_course in DEMO_COURSES:
-        result = await db.execute(
-            select(Course).where(Course.code == demo_course.code, Course.employee_email == EMPLOYEE_EMAIL)
-        )
-        course = result.scalars().first()
-        if course is None:
-            course = Course(employee_email=EMPLOYEE_EMAIL, **course_payload(demo_course))
-            db.add(course)
-            await db.flush()
-        else:
-            for key, value in course_payload(demo_course).items():
-                setattr(course, key, value)
+async def cleanup_ignored_test_courses(db: AsyncSession) -> None:
+    ignored_course_ids = select(Course.id).where(
+        Course.code.in_(IGNORED_TEST_COURSE_CODES),
+        Course.employee_email == UPLOAD_EMPLOYEE_EMAIL,
+    )
+    ignored_session_ids = select(Session.id).where(Session.course_id.in_(ignored_course_ids))
 
-        courses[demo_course.code] = course
-
-    return courses
+    await db.execute(delete(Attendance).where(Attendance.session_id.in_(ignored_session_ids)))
+    await db.execute(delete(Session).where(Session.course_id.in_(ignored_course_ids)))
+    await db.execute(delete(CourseStudent).where(CourseStudent.course_id.in_(ignored_course_ids)))
+    await db.execute(delete(Course).where(Course.id.in_(ignored_course_ids)))
+    await db.flush()
 
 
-def course_payload(demo_course: DemoCourse) -> dict:
-    return {
-        "name": demo_course.name,
-        "code": demo_course.code,
-        "study_program": demo_course.study_program,
-        "study_type": demo_course.study_type,
-        "study_year": demo_course.study_year,
-        "semester": demo_course.semester,
-        "class_type": demo_course.class_type,
-        "group_name": demo_course.group_name,
-    }
+async def upload_test_file(db: AsyncSession, file_path: Path) -> SeededCourse:
+    parsed = parse_attendance_list(file_path.name, file_path.read_bytes())
+    course, _ = await course_service.get_or_create_course(db, parsed.metadata, UPLOAD_EMPLOYEE_EMAIL)
+    await course_service.sync_students_with_course(db, course, parsed.students)
+    await db.flush()
+    return SeededCourse(course=course, parsed=parsed, source_file=file_path)
 
 
-async def reset_demo_course_data(db: AsyncSession, course_ids: list[int]) -> None:
+async def reset_sessions_for_courses(db: AsyncSession, course_ids: list[int]) -> None:
     session_ids = select(Session.id).where(Session.course_id.in_(course_ids))
     await db.execute(delete(Attendance).where(Attendance.session_id.in_(session_ids)))
     await db.execute(delete(Session).where(Session.course_id.in_(course_ids)))
-    await db.execute(delete(CourseStudent).where(CourseStudent.course_id.in_(course_ids)))
     await db.flush()
 
 
-async def link_students(db: AsyncSession, courses: dict[str, Course], students: dict[str, Student]) -> None:
-    for demo_course in DEMO_COURSES:
-        course = courses[demo_course.code]
-        for email in demo_course.student_emails:
-            student = students[email]
-            db.add(CourseStudent(course_id=course.id, student_id=student.id))
+async def seed_sessions_for_course(db: AsyncSession, course: Course, course_index: int) -> None:
+    students = await get_course_students(db, course.id)
+    if not students:
+        return
+
+    base_date = date.today() - timedelta(days=7 * CLOSED_SESSIONS_PER_COURSE)
+    for session_index in range(CLOSED_SESSIONS_PER_COURSE):
+        session = Session(
+            course_id=course.id,
+            activity_type=session_activity(session_index),
+            date=base_date + timedelta(days=session_index * 7),
+            start_time=time(8 + (session_index % 3) * 2, 15),
+            end_time=time(9 + (session_index % 3) * 2, 45),
+            group_number=course_index + 1,
+            status=SessionStatus.CLOSED,
+            created_by_email=SESSION_OWNER_EMAIL,
+        )
+        db.add(session)
+        await db.flush()
+        await add_closed_session_attendance(db, session, students, session_index)
+
+    active_session = Session(
+        course_id=course.id,
+        activity_type=ActivityType.LAB_EXERCISES,
+        date=date.today(),
+        start_time=time(12, 15),
+        end_time=time(13, 45),
+        group_number=course_index + 1,
+        status=SessionStatus.ACTIVE,
+        created_by_email=SESSION_OWNER_EMAIL,
+    )
+    db.add(active_session)
     await db.flush()
+    await add_active_session_attendance(db, active_session, students)
 
 
-async def create_sessions_and_attendance(
-    db: AsyncSession,
-    courses: dict[str, Course],
-    students: dict[str, Student],
-) -> None:
-    today = date.today()
-    for course_index, demo_course in enumerate(DEMO_COURSES):
-        course = courses[demo_course.code]
-        course_students = [students[email] for email in demo_course.student_emails]
-        first_session_date = today - timedelta(days=7 * demo_course.closed_session_count + 7)
-
-        for session_index in range(demo_course.closed_session_count):
-            session_date = first_session_date + timedelta(days=session_index * 7)
-            session = Session(
-                course_id=course.id,
-                activity_type=session_activity(session_index),
-                date=session_date,
-                start_time=time(9 + (session_index % 3) * 2, 15),
-                end_time=time(10 + (session_index % 3) * 2, 45),
-                group_number=(course_index % 2) + 1,
-                status=SessionStatus.CLOSED,
-                created_by_email=EMPLOYEE_EMAIL,
-            )
-            db.add(session)
-            await db.flush()
-            await create_attendance_for_closed_session(
-                db,
-                session,
-                course_students,
-                session_index,
-                demo_course.closed_session_count,
-            )
-
-        if demo_course.has_active_session:
-            active_session = Session(
-                course_id=course.id,
-                activity_type=ActivityType.LAB_EXERCISES,
-                date=today,
-                start_time=time(12, 15),
-                end_time=time(13, 45),
-                group_number=1,
-                status=SessionStatus.ACTIVE,
-                created_by_email=EMPLOYEE_EMAIL,
-            )
-            db.add(active_session)
-            await db.flush()
-            await create_active_session_demo_attendance(db, active_session, course_students)
+async def get_course_students(db: AsyncSession, course_id: int) -> list[Student]:
+    result = await db.execute(
+        select(Student)
+        .join(CourseStudent, CourseStudent.student_id == Student.id)
+        .where(CourseStudent.course_id == course_id)
+        .order_by(Student.last_name, Student.first_name)
+    )
+    return list(result.scalars().all())
 
 
 def session_activity(session_index: int) -> ActivityType:
@@ -281,47 +216,56 @@ def session_activity(session_index: int) -> ActivityType:
     return activities[session_index % len(activities)]
 
 
-async def create_attendance_for_closed_session(
+async def add_closed_session_attendance(
     db: AsyncSession,
     session: Session,
     students: list[Student],
     session_index: int,
-    total_sessions: int,
 ) -> None:
+    weak_session = session_index == 3
     for student_index, student in enumerate(students):
-        rate = attendance_rate_for(student.email)
-        target_count = round(rate * total_sessions)
-        deterministic_slot = (session_index + student_index * 2) % total_sessions
-        if deterministic_slot >= target_count:
-            continue
+        if should_attend(student, student_index, session_index, weak_session):
+            await add_attendance(
+                db,
+                session,
+                student,
+                minutes_after_start=4 + (student_index % 32),
+                ip_suffix=20 + (student_index % 180),
+                suspicious=(student_index % 97 == 0 and session_index in {2, 4}),
+            )
 
+
+async def add_active_session_attendance(db: AsyncSession, session: Session, students: list[Student]) -> None:
+    # Keycloak demo naloge ostavljamo slobodne za live QR scan tokom odbrane.
+    active_students = [student for student in students if student.email not in KEYCLOAK_DEMO_EMAILS]
+    target_count = max(3, min(len(active_students), len(students) // 5))
+
+    for student_index, student in enumerate(active_students[:target_count]):
         await add_attendance(
             db,
             session,
             student,
-            minutes_after_start=5 + (student_index % 25),
-            ip_suffix=20 + (student_index % 80),
-            suspicious=(student_index == len(students) - 1 and session_index % 4 == 0),
+            minutes_after_start=2 + student_index * 3,
+            ip_suffix=150 + (student_index % 80),
+            suspicious=(student_index == target_count - 1 and target_count > 4),
         )
 
 
-async def create_active_session_demo_attendance(
-    db: AsyncSession,
-    session: Session,
-    students: list[Student],
-) -> None:
-    # Ne evidentiramo Keycloak demo studente unaprijed, da se mogu koristiti za live QR demo.
-    live_demo_emails = {student.email for student in KEYCLOAK_STUDENTS}
-    already_present = [student for student in students if student.email not in live_demo_emails][:4]
-    for index, student in enumerate(already_present):
-        await add_attendance(
-            db,
-            session,
-            student,
-            minutes_after_start=3 + index * 4,
-            ip_suffix=100 + index,
-            suspicious=(index == 3),
-        )
+def should_attend(student: Student, student_index: int, session_index: int, weak_session: bool) -> bool:
+    rate_bucket = stable_bucket(student.email or student.index_number)
+    target_counts = (5, 5, 4, 4, 3, 3, 2, 1)
+    target = target_counts[rate_bucket % len(target_counts)]
+
+    if weak_session and target < 5:
+        target = max(target - 1, 0)
+
+    slot = (session_index + student_index * 2) % CLOSED_SESSIONS_PER_COURSE
+    return slot < target
+
+
+def stable_bucket(value: str) -> int:
+    digest = sha256(value.encode("utf-8")).hexdigest()
+    return int(digest[:8], 16)
 
 
 async def add_attendance(
@@ -336,25 +280,18 @@ async def add_attendance(
     check_in_time = datetime.combine(session.date, session.start_time, tzinfo=timezone.utc) + timedelta(
         minutes=minutes_after_start
     )
-    token_hash = sha256(f"demo:{session.id}:{student.id}".encode("utf-8")).hexdigest()
+    token_hash = sha256(f"seed:{session.id}:{student.id}".encode("utf-8")).hexdigest()
     db.add(
         Attendance(
             session_id=session.id,
             student_id=student.id,
             check_in_time=check_in_time,
             ip_address=f"192.168.43.{ip_suffix}",
-            user_agent="DemoSeed/1.0",
+            user_agent="TestFilesSeed/1.0",
             token_hash=token_hash,
             suspicious=suspicious,
         )
     )
-
-
-def attendance_rate_for(email: str) -> float:
-    for student in ALL_STUDENTS:
-        if student.email == email:
-            return student.attendance_rate
-    return 0.75
 
 
 if __name__ == "__main__":

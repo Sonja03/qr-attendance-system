@@ -80,6 +80,8 @@ services:
       FRONTEND_URL: ${FRONTEND_URL:-https://${HOST_IP:-localhost}}
     ports:
       - "8000:8000"
+    volumes:
+      - ./testfiles:/app/testfiles:ro
     depends_on:
       postgres:
         condition: service_healthy

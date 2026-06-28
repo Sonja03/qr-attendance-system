@@ -172,7 +172,7 @@ function Export() {
                   aktivan ? "ring-2 ring-[var(--color-accent)]" : ""
                 }`}
               >
-                <div className={`h-1.5 ${aktivan ? "bg-[var(--color-accent)]" : "bg-slate-200"}`} />
+                <div className={`h-1.5 ${aktivan ? "bg-[var(--color-accent)]" : "bg-pink-100"}`} />
                 <div className="p-5">
                   <span className="badge mb-3">{predmet.study_program}</span>
                   <h2 className="text-lg font-bold text-[var(--color-text)] mb-1">{predmet.name}</h2>
@@ -212,7 +212,7 @@ function Export() {
               ) : sesije.length === 0 ? (
                 <div className="empty-state">Predmet nema održanih sesija.</div>
               ) : (
-                <ul className="divide-y divide-slate-100 -mx-5 -mb-1 max-h-80 overflow-y-auto">
+                <ul className="divide-y divide-pink-100 -mx-5 -mb-1 max-h-80 overflow-y-auto">
                   {sesije.map((sesija) => {
                     const excelKey = `sesija-${sesija.id}-excel`;
                     const pdfKey = `sesija-${sesija.id}-pdf`;
@@ -231,14 +231,14 @@ function Export() {
                           <button
                             onClick={() => handleExportSesije(sesija, "excel")}
                             disabled={exportKey === excelKey}
-                            className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-pink-50 text-pink-700 hover:bg-pink-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                           >
                             {exportKey === excelKey ? "..." : "Excel"}
                           </button>
                           <button
                             onClick={() => handleExportSesije(sesija, "pdf")}
                             disabled={exportKey === pdfKey}
-                            className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                           >
                             {exportKey === pdfKey ? "..." : "PDF"}
                           </button>

@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 
-import { createSession, activateSession, getCourseDetails, CLASS_TYPE_LABELS, formatSessionStatus } from "../api/api";
+import { createSession, activateSession, getCourse, CLASS_TYPE_LABELS, formatSessionStatus } from "../api/api";
 import LoadingSpinner from "../components/LoadingSpinner";
 import ErrorMessage from "../components/ErrorMessage";
 import SuccessMessage from "../components/SuccessMessage";
@@ -10,7 +10,9 @@ function KreiranjeSesije() {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const predmet = getCourseDetails(id);
+  const [predmet, setPredmet] = useState(null);
+  const [ucitavanjePredmeta, setUcitavanjePredmeta] = useState(true);
+  const [greskaPredmeta, setGreskaPredmeta] = useState(null);
 
   const [forma, setForma] = useState({
     activityType: "LECTURE",
@@ -25,6 +27,37 @@ function KreiranjeSesije() {
   const [activating, setActivating] = useState(false);
   const [error, setError] = useState(null);
   const [session, setSession] = useState(null);
+
+  useEffect(() => {
+    let aktivno = true;
+
+    async function ucitajPredmet() {
+      setUcitavanjePredmeta(true);
+      setGreskaPredmeta(null);
+
+      try {
+        const podaci = await getCourse(id);
+        if (aktivno) {
+          setPredmet(podaci);
+        }
+      } catch (err) {
+        if (aktivno) {
+          setGreskaPredmeta(err.message || "Greska prilikom dohvata predmeta.");
+          setPredmet(null);
+        }
+      } finally {
+        if (aktivno) {
+          setUcitavanjePredmeta(false);
+        }
+      }
+    }
+
+    ucitajPredmet();
+
+    return () => {
+      aktivno = false;
+    };
+  }, [id]);
 
   const handleChange = (polje) => (e) => {
     setForma({ ...forma, [polje]: e.target.value });
@@ -51,7 +84,7 @@ function KreiranjeSesije() {
       );
       setSession(novaSesija);
     } catch (err) {
-      setError(err.message || "Greška prilikom kreiranja sesije.");
+      setError(err.message || "Greska prilikom kreiranja sesije.");
     } finally {
       setCreating(false);
     }
@@ -65,10 +98,31 @@ function KreiranjeSesije() {
       const aktivnaSesija = await activateSession(session.id);
       navigate(`/sesija/${aktivnaSesija.id}/aktivna`, { state: { session: aktivnaSesija } });
     } catch (err) {
-      setError(err.message || "Greška prilikom aktivacije sesije.");
+      setError(err.message || "Greska prilikom aktivacije sesije.");
       setActivating(false);
     }
   };
+
+  if (ucitavanjePredmeta) {
+    return <LoadingSpinner label="Ucitavanje predmeta..." />;
+  }
+
+  if (!predmet) {
+    return (
+      <div>
+        <h1 className="page-title mb-1">Predmet nije pronadjen</h1>
+        <p className="text-[var(--color-text-secondary)] mb-6">ID predmeta: {id}</p>
+        {greskaPredmeta && (
+          <div className="mb-4">
+            <ErrorMessage message={greskaPredmeta} />
+          </div>
+        )}
+        <button onClick={() => navigate("/predmeti")} className="btn-secondary">
+          Nazad
+        </button>
+      </div>
+    );
+  }
 
   if (session) {
     return (
@@ -79,10 +133,10 @@ function KreiranjeSesije() {
           <SuccessMessage message="Sesija je kreirana.">
             <p className="text-sm text-[var(--color-text)] mb-1">
               {CLASS_TYPE_LABELS[session.activity_type] || session.activity_type}
-              {session.group_number ? ` · Grupa ${session.group_number}` : ""}
+              {session.group_number ? ` / Grupa ${session.group_number}` : ""}
             </p>
             <p className="text-sm text-[var(--color-text)] mb-1">
-              {session.date} · {session.start_time?.slice(0, 5)}–{session.end_time?.slice(0, 5)}
+              {session.date} / {session.start_time?.slice(0, 5)}-{session.end_time?.slice(0, 5)}
             </p>
             <p className="text-sm text-[var(--color-text)]">Status: {formatSessionStatus(session.status)}</p>
           </SuccessMessage>
@@ -109,7 +163,7 @@ function KreiranjeSesije() {
   return (
     <div>
       <h1 className="page-title mb-1">Kreiranje nove sesije</h1>
-      {predmet && <p className="text-[var(--color-text-secondary)] mb-6">Predmet: {predmet.name}</p>}
+      <p className="text-[var(--color-text-secondary)] mb-6">Predmet: {predmet.name}</p>
 
       <div className="card p-6 max-w-md space-y-4">
         <div>
@@ -130,7 +184,7 @@ function KreiranjeSesije() {
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="field-label">Početak</label>
+            <label className="field-label">Pocetak</label>
             <input
               type="time"
               value={forma.startTime}
@@ -157,7 +211,7 @@ function KreiranjeSesije() {
         </div>
 
         <div>
-          <label className="field-label">Email predavača</label>
+          <label className="field-label">Email predavaca</label>
           <input
             type="email"
             value={forma.createdByEmail}

@@ -3,13 +3,13 @@
 @tailwind utilities;
 
 :root {
-  --color-primary: #1e3a5f;
-  --color-primary-dark: #152c49;
-  --color-accent: #3b82f6;
-  --color-accent-dark: #2563eb;
-  --color-bg: #f8fafc;
-  --color-text: #1e293b;
-  --color-text-secondary: #64748b;
+  --color-primary: #831843;
+  --color-primary-dark: #500724;
+  --color-accent: #ec4899;
+  --color-accent-dark: #db2777;
+  --color-bg: #fff1f7;
+  --color-text: #3b1026;
+  --color-text-secondary: #8a4969;
 }
 
 body {
@@ -21,27 +21,27 @@ body {
 
 @layer components {
   .card {
-    @apply bg-white rounded-xl shadow-[0_1px_3px_rgba(0,0,0,0.06),0_1px_2px_rgba(0,0,0,0.04)] border border-slate-100;
+    @apply bg-white rounded-xl shadow-[0_1px_3px_rgba(190,24,93,0.08),0_1px_2px_rgba(190,24,93,0.06)] border border-pink-100;
   }
 
   .card-hover {
-    @apply card transition-all duration-200 hover:shadow-[0_10px_28px_rgba(30,58,95,0.14)] hover:-translate-y-1;
+    @apply card transition-all duration-200 hover:shadow-[0_10px_28px_rgba(190,24,93,0.18)] hover:-translate-y-1;
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 bg-[var(--color-accent)] hover:bg-[var(--color-accent-dark)] text-white font-semibold px-5 py-2.5 rounded-lg shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 focus:outline-none focus:ring-2 focus:ring-blue-200;
+    @apply inline-flex items-center justify-center gap-2 bg-[var(--color-accent)] hover:bg-[var(--color-accent-dark)] text-white font-semibold px-5 py-2.5 rounded-lg shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 focus:outline-none focus:ring-2 focus:ring-pink-200;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 bg-transparent border-2 border-[var(--color-accent)] text-[var(--color-accent)] font-semibold px-5 py-2.5 rounded-lg transition-all duration-200 hover:bg-[var(--color-accent)] hover:text-white focus:outline-none focus:ring-2 focus:ring-blue-200;
+    @apply inline-flex items-center justify-center gap-2 bg-transparent border-2 border-[var(--color-accent)] text-[var(--color-accent)] font-semibold px-5 py-2.5 rounded-lg transition-all duration-200 hover:bg-[var(--color-accent)] hover:text-white focus:outline-none focus:ring-2 focus:ring-pink-200;
   }
 
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white font-semibold px-5 py-2.5 rounded-lg shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-red-200;
+    @apply inline-flex items-center justify-center gap-2 bg-rose-700 hover:bg-rose-800 text-white font-semibold px-5 py-2.5 rounded-lg shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-rose-200;
   }
 
   .input-field {
-    @apply w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm text-[var(--color-text)] bg-white transition-colors duration-150 focus:outline-none focus:border-[var(--color-accent)] focus:ring-2 focus:ring-blue-100;
+    @apply w-full border border-pink-200 rounded-lg px-3 py-2.5 text-sm text-[var(--color-text)] bg-white transition-colors duration-150 focus:outline-none focus:border-[var(--color-accent)] focus:ring-2 focus:ring-pink-100;
   }
 
   .field-label {
@@ -49,7 +49,7 @@ body {
   }
 
   .badge {
-    @apply inline-flex items-center text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-[var(--color-accent-dark)];
+    @apply inline-flex items-center text-xs font-semibold px-2.5 py-1 rounded-full bg-pink-50 text-[var(--color-accent-dark)];
   }
 
   .page-title {
@@ -64,10 +64,10 @@ body {
 @keyframes pulse-border {
   0%,
   100% {
-    border-color: rgba(59, 130, 246, 0.35);
+    border-color: rgba(236, 72, 153, 0.35);
   }
   50% {
-    border-color: rgba(59, 130, 246, 1);
+    border-color: rgba(236, 72, 153, 1);
   }
 }
 
